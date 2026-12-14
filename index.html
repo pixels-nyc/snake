@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>IN THEIR WAKE // WALK AGAIN</title>
   <style>
     :root {
@@ -22,12 +22,13 @@
 
     html, body {
       width: 100%;
-      height: 100%;
+      height: 100dvh;
       background: var(--bg);
       color: var(--ink);
       font-family: "JetBrains Mono", "Fira Code", "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
       overflow: hidden;
       user-select: none;
+      -webkit-user-select: none;
       touch-action: none;
       transition: background 1.5s ease;
     }
@@ -59,16 +60,17 @@
       position: relative;
       z-index: 2;
       width: 100%;
-      height: 100%;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     }
 
     .terminal-frame {
       width: min(95vw, 860px);
+      max-height: 100%;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -87,17 +89,18 @@
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px 10px;
       font-size: 0.77rem;
       line-height: 1.3;
       border-bottom: 1px dashed rgba(244, 236, 216, 0.18);
-      padding-bottom: 8px;
+      padding-bottom: 7px;
+      flex-shrink: 0;
     }
 
     .term-title {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -115,7 +118,7 @@
     .term-stats {
       display: flex;
       align-items: center;
-      gap: 13px;
+      gap: 12px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
       flex-wrap: wrap;
@@ -129,11 +132,27 @@
     .board-wrap {
       position: relative;
       width: 100%;
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 20 / 14;
       background: rgba(6, 7, 11, 0.93);
-      border: 1px solid var(--border);
+      border: 1px dashed var(--border);
       overflow: hidden;
       transition: border-color 1.5s ease;
+      flex-shrink: 1;
+      min-height: 0;
+    }
+
+    body.portrait .terminal-frame {
+      width: min(96vw, 460px);
+      height: 100%;
+      padding: 9px 10px;
+      gap: 6px;
+    }
+
+    body.portrait .board-wrap {
+      aspect-ratio: auto;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 240px;
     }
 
     #game {
@@ -144,19 +163,22 @@
 
     .banner {
       position: absolute;
-      top: 12px;
+      top: 10px;
       left: 50%;
       transform: translateX(-50%);
-      padding: 4px 14px;
+      padding: 4px 12px;
       background: rgba(7, 8, 12, 0.94);
       border: 1px solid var(--border);
-      font-size: 0.73rem;
-      letter-spacing: 0.10em;
+      font-size: 0.70rem;
+      letter-spacing: 0.08em;
       color: var(--accent);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.7s ease;
       white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .banner.show {
@@ -171,11 +193,12 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 24px;
-      background: rgba(7, 8, 12, 0.91);
+      padding: 20px;
+      background: rgba(7, 8, 12, 0.92);
       opacity: 1;
       transition: opacity 0.45s ease;
       pointer-events: auto;
+      overflow-y: auto;
     }
 
     .overlay.hidden {
@@ -184,48 +207,48 @@
     }
 
     .ascii-art-mini {
-      font-size: 0.76rem;
-      line-height: 1.22;
+      font-size: 0.72rem;
+      line-height: 1.20;
       color: var(--accent);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       white-space: pre;
       text-shadow: 0 0 10px var(--glow);
     }
 
     .overlay .eyebrow {
-      font-size: 0.69rem;
-      letter-spacing: 0.18em;
+      font-size: 0.66rem;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--accent);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .overlay h2 {
-      font-size: clamp(1.02rem, 2.2vw, 1.38rem);
+      font-size: clamp(0.96rem, 2.4vw, 1.32rem);
       font-weight: 600;
-      line-height: 1.40;
+      line-height: 1.38;
       color: var(--ink);
-      margin-bottom: 12px;
-      max-width: 580px;
+      margin-bottom: 10px;
+      max-width: 540px;
     }
 
     .overlay p {
-      font-size: 0.80rem;
-      line-height: 1.65;
+      font-size: 0.78rem;
+      line-height: 1.60;
       color: var(--muted);
-      max-width: 530px;
-      margin-bottom: 20px;
+      max-width: 500px;
+      margin-bottom: 16px;
     }
 
     .summary-box {
       display: none;
-      gap: 14px;
+      gap: 10px 14px;
       flex-wrap: wrap;
       justify-content: center;
-      margin-bottom: 18px;
-      padding: 8px 14px;
+      margin-bottom: 16px;
+      padding: 7px 12px;
       border: 1px dashed rgba(244, 236, 216, 0.24);
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       color: var(--muted);
     }
 
@@ -243,30 +266,25 @@
     .btn {
       appearance: none;
       font-family: inherit;
-      font-size: 0.77rem;
-      letter-spacing: 0.14em;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--ink);
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--accent);
-      padding: 9px 20px;
+      padding: 9px 18px;
       cursor: pointer;
       transition: background 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .btn:hover {
-      background: rgba(255, 255, 255, 0.14);
-      box-shadow: 0 0 18px var(--glow);
+    .btn:hover, .btn:active {
+      background: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 0 16px var(--glow);
     }
 
     .btn.secondary {
       border-color: rgba(244, 236, 216, 0.28);
       color: var(--muted);
-    }
-
-    .btn.secondary:hover {
-      color: var(--ink);
-      border-color: rgba(244, 236, 216, 0.60);
     }
 
     /* Quiet dedication / AVN note modal */
@@ -278,8 +296,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 26px;
-      background: rgba(6, 7, 11, 0.95);
+      padding: 18px;
+      background: rgba(6, 7, 11, 0.96);
       text-align: left;
       opacity: 0;
       pointer-events: none;
@@ -292,18 +310,20 @@
     }
 
     .note-card {
-      max-width: 540px;
+      max-width: 520px;
+      max-height: 100%;
+      overflow-y: auto;
       border: 1px solid var(--border);
-      padding: 18px 20px;
-      background: rgba(10, 11, 16, 0.96);
-      font-size: 0.78rem;
-      line-height: 1.68;
+      padding: 16px 18px;
+      background: rgba(10, 11, 16, 0.98);
+      font-size: 0.76rem;
+      line-height: 1.62;
       color: var(--muted);
     }
 
     .note-card h3 {
-      font-size: 0.80rem;
-      letter-spacing: 0.16em;
+      font-size: 0.76rem;
+      letter-spacing: 0.14em;
       color: var(--accent);
       margin-bottom: 10px;
       text-transform: uppercase;
@@ -319,16 +339,76 @@
       text-underline-offset: 3px;
     }
 
+    /* Compact ASCII touch D-pad for mobile portrait screens */
+    .mobile-pad {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    body.portrait .mobile-pad {
+      display: flex;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 36px);
+      gap: 4px;
+    }
+
+    .dpad button, .mob-act button {
+      appearance: none;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+    }
+
+    .dpad button:active, .mob-act button:active {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: var(--accent);
+    }
+
+    .dpad .up { grid-column: 2; grid-row: 1; }
+    .dpad .left { grid-column: 1; grid-row: 2; }
+    .dpad .down { grid-column: 2; grid-row: 2; }
+    .dpad .right { grid-column: 3; grid-row: 2; }
+
+    .mob-act {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mob-act button {
+      padding: 0 12px;
+      height: 36px;
+      font-size: 0.70rem;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+
     .term-foot {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      min-height: 22px;
-      font-size: 0.74rem;
+      gap: 8px;
+      min-height: 20px;
+      font-size: 0.72rem;
       border-top: 1px dashed rgba(244, 236, 216, 0.16);
-      padding-top: 8px;
-      flex-wrap: wrap;
+      padding-top: 6px;
+      flex-shrink: 0;
     }
 
     .whisper {
@@ -338,7 +418,8 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 56%;
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
     .whisper.visible {
@@ -353,7 +434,16 @@
     .controls {
       color: rgba(244, 236, 216, 0.44);
       white-space: nowrap;
-      font-size: 0.69rem;
+      font-size: 0.68rem;
+      flex-shrink: 0;
+    }
+
+    .controls .keys-hint {
+      display: inline;
+    }
+
+    body.portrait .controls .keys-hint {
+      display: none;
     }
 
     .controls button {
@@ -362,16 +452,19 @@
       font: inherit;
       color: var(--accent);
       cursor: pointer;
-      margin-left: 8px;
+      margin-left: 6px;
     }
 
     .controls button:hover {
       text-decoration: underline;
     }
 
-    @media (max-width: 620px) {
-      .whisper { max-width: 100%; }
-      .controls { font-size: 0.66rem; }
+    body.portrait .term-bar {
+      font-size: 0.70rem;
+    }
+
+    body.portrait .term-stats {
+      gap: 9px;
     }
   </style>
 </head>
@@ -388,7 +481,7 @@
         </div>
         <div class="term-stats">
           <span>PETALS:<strong id="scoreVal">00</strong></span>
-          <span>BLOOMED:<strong id="bloomVal">00</strong></span>
+          <span>BLOOM:<strong id="bloomVal">00</strong></span>
           <span>WALKS:<strong id="walkVal">01</strong></span>
           <span>TIME:<strong id="timeVal">0:00</strong></span>
         </div>
@@ -407,8 +500,8 @@
           <p id="ovBody">
             Follow the light drifting ahead across shifting landscapes. Gather the petals
             left in their wake — each takes root in a clay pot trailing behind you and
-            blooms over time. Cross any edge to wrap around, or pass through the glowing
-            horizon gate to travel onward.
+            blooms over time. Pass freely through any border to emerge on the other side,
+            or cross the glowing horizon gate to travel onward.
           </p>
           <div class="summary-box" id="ovStats">
             <span>PETALS: <strong id="endPetals">0</strong></span>
@@ -449,11 +542,24 @@
         </div>
       </div>
 
+      <div class="mobile-pad" aria-label="Touch Controls">
+        <div class="dpad">
+          <button class="up" data-dir="0,-1" type="button">^</button>
+          <button class="left" data-dir="-1,0" type="button">&lt;</button>
+          <button class="down" data-dir="0,1" type="button">v</button>
+          <button class="right" data-dir="1,0" type="button">&gt;</button>
+        </div>
+        <div class="mob-act">
+          <button id="mobPauseBtn" type="button">[ PAUSE ]</button>
+          <button id="mobResetBtn" type="button">[ RESET ]</button>
+        </div>
+      </div>
+
       <div class="term-foot">
         <div class="whisper" id="whisper"></div>
         <div class="controls">
-          [HJKL/WASD/ARROWS/SWIPE] · [SPACE] PAUSE · [R] RESET
-          <button id="muteBtn" type="button">[M:SND ON]</button>
+          <span class="keys-hint">[HJKL/WASD/ARROWS] · [SPACE] PAUSE · [R] RESET</span>
+          <button id="muteBtn" type="button">[SND ON]</button>
           <button id="noteBtn" type="button">[?]</button>
         </div>
       </div>
@@ -462,12 +568,14 @@
 
   <script>
     (() => {
-      const COLS = 20;
-      const ROWS = 14;
+      // Dynamic responsive grid: vertical 13x19 on mobile/portrait, 20x14 on desktop/landscape
+      let isPortrait = false;
+      let COLS = 20;
+      let ROWS = 14;
+
       const PETALS_TO_OPEN_GATE = 5;
       const PETALS_AUTO_ADVANCE = 7;
 
-      // Four distinct landscapes & terminal color schemes + drone root frequencies
       const LANDSCAPES = [
         {
           id: "steppe",
@@ -487,9 +595,9 @@
           potColor: "#c97447",
           potBloom: "#e6925c",
           stemColor: "#82c972",
-          droneHz: 146.83, // D3
+          droneHz: 146.83,
           petalLife: 20,
-          stepMs: 142,
+          stepMs: 146,
           flowers: ["sunflower", "cornflower"]
         },
         {
@@ -510,9 +618,9 @@
           potColor: "#8ea8bd",
           potBloom: "#b6d2e8",
           stemColor: "#7fd4b8",
-          droneHz: 164.81, // E3
+          droneHz: 164.81,
           petalLife: 16.5,
-          stepMs: 132,
+          stepMs: 136,
           flowers: ["lily", "cornflower"]
         },
         {
@@ -533,9 +641,9 @@
           potColor: "#c86548",
           potBloom: "#e67e5c",
           stemColor: "#9ab87a",
-          droneHz: 130.81, // C3
+          droneHz: 130.81,
           petalLife: 14,
-          stepMs: 122,
+          stepMs: 126,
           flowers: ["anemone", "olive"]
         },
         {
@@ -556,14 +664,13 @@
           potColor: "#b87a8c",
           potBloom: "#d898ab",
           stemColor: "#94dfb4",
-          droneHz: 196.00, // G3
+          droneHz: 196.00,
           petalLife: 12.5,
-          stepMs: 114,
+          stepMs: 118,
           flowers: ["sunflower", "anemone", "olive", "lily", "cornflower"]
         }
       ];
 
-      // Pure ASCII flower glyphs per species
       const FLOWER_SPECS = {
         sunflower:  { color: "#f5c84c", petal: "*", bud: "o", half: "+", bloom: "\\*/" },
         cornflower: { color: "#72b4ff", petal: "+", bud: "o", half: "x", bloom: "<#>" },
@@ -585,7 +692,6 @@
         "what they could have built still blooms in what you carry."
       ];
 
-      // Ordered from gentle early grief -> deeper personal reflections as Walks increase
       const WALK_QUOTES = [
         {
           line: "Grief is not the end of their story; it is the weight of love asking you to take one more step.",
@@ -597,7 +703,7 @@
         },
         {
           line: "You do not move on from someone you saw a whole horizon in -- you walk forward with them.",
-          prompt: "Press Space to walk again."
+          prompt: "Walk again — for them."
         },
         {
           line: "Even a bruised stem still reaches upward. Grief slows the step, never the worth of the walk.",
@@ -654,10 +760,12 @@
       const noteBtn = document.getElementById("noteBtn");
       const noteModal = document.getElementById("noteModal");
       const closeNoteBtn = document.getElementById("closeNoteBtn");
+      const mobPauseBtn = document.getElementById("mobPauseBtn");
+      const mobResetBtn = document.getElementById("mobResetBtn");
 
       const pad2 = (n) => String(n).padStart(2, "0");
 
-      // Web Audio: soft pentatonic chimes + subtle shifting ambient drone per landscape
+      // Web Audio: chimes + shifting ambient drone + airy edge-passthrough tone
       let audioCtx = null;
       let droneOsc = null;
       let droneOsc2 = null;
@@ -711,7 +819,7 @@
 
       function setMuted(nextMuted) {
         muted = nextMuted;
-        muteBtn.textContent = `[M:SND ${muted ? "OFF" : "ON"}]`;
+        muteBtn.textContent = `[SND ${muted ? "OFF" : "ON"}]`;
         if (droneGain && audioCtx) {
           droneGain.gain.setTargetAtTime(muted ? 0.00001 : 0.018, audioCtx.currentTime, 0.15);
         }
@@ -733,6 +841,25 @@
         gain.connect(ac.destination);
         osc.start(now);
         osc.stop(now + 0.9);
+      }
+
+      function playPassthroughTone() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const base = LANDSCAPES[eraIndex].droneHz * 2;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.25, now + 0.22);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.028, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.32);
       }
 
       function playGateChord() {
@@ -774,15 +901,16 @@
       }
 
       // Game state
-      let state = "intro"; // intro | playing | paused | reflection
+      let state = "intro";
       let snake = [];
       let dir = { x: 1, y: 0 };
       let dirQueue = [];
       let petals = [];
       let bursts = [];
-      let memorials = []; // faint ASCII memorial marks left where you stumbled & walked again
-      let horizonGate = null; // { side: 'right'|'left'|'top'|'bottom', cells: [{x,y}, ...] }
-      let figure = { x: 14, y: 7, trail: [], moveTimer: 0, dropTimer: 0 };
+      let passthroughFlashes = []; // paired exit + entry ASCII seam ripples
+      let memorials = [];
+      let horizonGate = null;
+      let figure = { x: 10, y: 7, trail: [], moveTimer: 0, dropTimer: 0 };
       let score = 0;
       let stagePetals = 0;
       let walks = 1;
@@ -807,6 +935,39 @@
         glyph: [".", ":", "*", "+", "'"][Math.floor(Math.random() * 5)],
         phase: Math.random() * Math.PI * 2
       }));
+
+      // Responsive portrait/landscape grid sync
+      function syncViewportLayout() {
+        const nextPortrait = window.innerHeight > window.innerWidth || window.innerWidth <= 680;
+        const nextCols = nextPortrait ? 13 : 20;
+        const nextRows = nextPortrait ? 18 : 14;
+        const changed = nextPortrait !== isPortrait || nextCols !== COLS || nextRows !== ROWS;
+
+        isPortrait = nextPortrait;
+        COLS = nextCols;
+        ROWS = nextRows;
+        document.body.classList.toggle("portrait", isPortrait);
+
+        if (changed) {
+          // Clamp all active entities cleanly into the new grid bounds
+          for (const seg of snake) {
+            seg.x = ((seg.x % COLS) + COLS) % COLS;
+            seg.y = ((seg.y % ROWS) + ROWS) % ROWS;
+          }
+          figure.x = ((figure.x % COLS) + COLS) % COLS;
+          figure.y = ((figure.y % ROWS) + ROWS) % ROWS;
+          figure.trail = figure.trail.filter((t) => t.x < COLS && t.y < ROWS);
+          petals = petals.filter((p) => p.x < COLS && p.y < ROWS);
+          memorials = memorials.filter((m) => m.x < COLS && m.y < ROWS);
+          if (horizonGate) {
+            horizonGate = null;
+            openHorizonGate(true);
+          }
+          if (state === "intro") {
+            startBtn.textContent = isPortrait ? "[ TAP · BEGIN THE WALK ]" : "[ SPACE · BEGIN THE WALK ]";
+          }
+        }
+      }
 
       function formatTime(sec) {
         const s = Math.floor(sec);
@@ -854,19 +1015,40 @@
         bannerTimer = 3.4;
       }
 
-      function openHorizonGate() {
+      function openHorizonGate(silent = false) {
         if (horizonGate) return;
-        const midY = Math.floor(ROWS / 2);
-        horizonGate = {
-          side: "right",
-          cells: [
-            { x: COLS - 1, y: midY - 1 },
-            { x: COLS - 1, y: midY },
-            { x: COLS - 1, y: midY + 1 }
-          ]
-        };
-        showBanner("HORIZON GATE OPENED ON EAST EDGE >>");
-        playChime(6, true);
+        if (isPortrait) {
+          // Bottom horizon gate on vertical mobile grid
+          const midX = Math.floor(COLS / 2);
+          horizonGate = {
+            side: "bottom",
+            glyph: "vv",
+            cells: [
+              { x: midX - 1, y: ROWS - 1 },
+              { x: midX, y: ROWS - 1 },
+              { x: midX + 1, y: ROWS - 1 }
+            ]
+          };
+          if (!silent) {
+            showBanner("HORIZON GATE OPENED SOUTH vv");
+            playChime(6, true);
+          }
+        } else {
+          const midY = Math.floor(ROWS / 2);
+          horizonGate = {
+            side: "right",
+            glyph: ">>",
+            cells: [
+              { x: COLS - 1, y: midY - 1 },
+              { x: COLS - 1, y: midY },
+              { x: COLS - 1, y: midY + 1 }
+            ]
+          };
+          if (!silent) {
+            showBanner("HORIZON GATE OPENED EAST >>");
+            playChime(6, true);
+          }
+        }
       }
 
       function advanceLandscape() {
@@ -921,6 +1103,16 @@
         }
       }
 
+      function spawnPassthroughRipple(exitX, exitY, entryX, entryY, axis) {
+        const color = LANDSCAPES[eraIndex].accent;
+        passthroughFlashes.push(
+          { x: exitX, y: exitY, age: 0, life: 0.55, axis, color, kind: "exit" },
+          { x: entryX, y: entryY, age: 0, life: 0.55, axis, color, kind: "entry" }
+        );
+        spawnAsciiBurst(entryX, entryY, color);
+        playPassthroughTone();
+      }
+
       function stepFigure() {
         const head = snake[0];
         const prev = { x: figure.x, y: figure.y };
@@ -938,9 +1130,12 @@
           const ny = (figure.y + d.y + ROWS) % ROWS;
           if (isOccupiedBySnake(nx, ny)) continue;
 
-          const distToPlayer = Math.hypot(nx - head.x, ny - head.y);
-          const idealDist = 5.5 + eraIndex * 1.0;
-          const distScore = -Math.abs(distToPlayer - idealDist) + (distToPlayer < 3.4 ? -3.0 : 0);
+          // Toroidal distance so the figure understands wrap-around space too
+          const dx = Math.min(Math.abs(nx - head.x), COLS - Math.abs(nx - head.x));
+          const dy = Math.min(Math.abs(ny - head.y), ROWS - Math.abs(ny - head.y));
+          const distToPlayer = Math.hypot(dx, dy);
+          const idealDist = 5.0 + eraIndex * 0.8;
+          const distScore = -Math.abs(distToPlayer - idealDist) + (distToPlayer < 3.2 ? -3.0 : 0);
           const total = distScore + Math.random() * 2.0;
           if (total > bestVal) {
             bestVal = total;
@@ -965,18 +1160,32 @@
       }
 
       function resetGame() {
-        snake = [
-          { x: 5, y: 7, isHead: true },
-          { x: 4, y: 7, flowerType: "sunflower", age: 7, stage: 1, swayPhase: 0.4 },
-          { x: 3, y: 7, flowerType: "olive", age: 15, stage: 2, swayPhase: 1.8 }
-        ];
-        dir = { x: 1, y: 0 };
+        syncViewportLayout();
+        if (isPortrait) {
+          const cx = Math.floor(COLS / 2);
+          snake = [
+            { x: cx, y: 5, isHead: true },
+            { x: cx, y: 4, flowerType: "sunflower", age: 7, stage: 1, swayPhase: 0.4 },
+            { x: cx, y: 3, flowerType: "olive", age: 15, stage: 2, swayPhase: 1.8 }
+          ];
+          dir = { x: 0, y: 1 };
+          figure = { x: cx, y: 13, trail: [], moveTimer: 0, dropTimer: 0 };
+        } else {
+          snake = [
+            { x: 5, y: 7, isHead: true },
+            { x: 4, y: 7, flowerType: "sunflower", age: 7, stage: 1, swayPhase: 0.4 },
+            { x: 3, y: 7, flowerType: "olive", age: 15, stage: 2, swayPhase: 1.8 }
+          ];
+          dir = { x: 1, y: 0 };
+          figure = { x: 14, y: 7, trail: [], moveTimer: 0, dropTimer: 0 };
+        }
+
         dirQueue = [];
         petals = [];
         bursts = [];
+        passthroughFlashes = [];
         memorials = [];
         horizonGate = null;
-        figure = { x: 14, y: 7, trail: [], moveTimer: 0, dropTimer: 0 };
         score = 0;
         stagePetals = 0;
         walks = 1;
@@ -993,8 +1202,14 @@
         timeEl.textContent = "0:00";
         applyEraTheme(0);
 
-        dropPetalAt(10, 7, 24);
-        dropPetalAt(12, 7, 24);
+        if (isPortrait) {
+          const cx = Math.floor(COLS / 2);
+          dropPetalAt(cx, 9, 24);
+          dropPetalAt(cx, 11, 24);
+        } else {
+          dropPetalAt(10, 7, 24);
+          dropPetalAt(12, 7, 24);
+        }
 
         state = "playing";
         resetBtn.style.display = "none";
@@ -1008,7 +1223,6 @@
         state = "reflection";
         playReflectionTone();
 
-        // Leave a faint permanent memorial mark where you stumbled
         if (!memorials.some((m) => m.x === stumbleX && m.y === stumbleY)) {
           memorials.push({
             x: stumbleX,
@@ -1033,7 +1247,7 @@
         endTime.textContent = formatTime(elapsed);
         endEra.textContent = LANDSCAPES[eraIndex].short;
 
-        startBtn.textContent = "[ SPACE · WALK AGAIN ]";
+        startBtn.textContent = isPortrait ? "[ TAP · WALK AGAIN ]" : "[ SPACE · WALK AGAIN ]";
         resetBtn.style.display = "inline-block";
         overlay.classList.remove("hidden");
       }
@@ -1052,17 +1266,21 @@
         if (dirQueue.length > 0) dir = dirQueue.shift();
         const head = snake[0];
 
-        // Check if crossing through the open glowing Horizon Gate
         const rawX = head.x + dir.x;
         const rawY = head.y + dir.y;
-        const crossedGate =
-          horizonGate &&
-          ((rawX >= COLS && horizonGate.cells.some((c) => c.y === head.y)) ||
-            horizonGate.cells.some((c) => c.x === rawX && c.y === rawY));
 
-        // Wrap-around edges seamlessly route back to the opposite side
+        // Detect edge passthrough (wrapping cleanly from one side of the playbox to the opposite side)
+        const wrappedX = rawX < 0 || rawX >= COLS;
+        const wrappedY = rawY < 0 || rawY >= ROWS;
         const nx = (rawX + COLS) % COLS;
         const ny = (rawY + ROWS) % ROWS;
+
+        // Detect crossing through the open glowing Horizon Gate
+        const crossedGate =
+          horizonGate &&
+          ((horizonGate.side === "right" && rawX >= COLS && horizonGate.cells.some((c) => c.y === head.y)) ||
+            (horizonGate.side === "bottom" && rawY >= ROWS && horizonGate.cells.some((c) => c.x === head.x)) ||
+            horizonGate.cells.some((c) => c.x === rawX && c.y === rawY));
 
         const petalIdx = petals.findIndex((p) => p.x === nx && p.y === ny);
         const willGrow = petalIdx !== -1;
@@ -1083,6 +1301,11 @@
         for (let i = 1; i < snake.length; i++) {
           snake[i].x = prevPositions[i - 1].x;
           snake[i].y = prevPositions[i - 1].y;
+        }
+
+        // Tactile passthrough feedback when wrapping across an edge!
+        if ((wrappedX || wrappedY) && !crossedGate) {
+          spawnPassthroughRipple(prevPositions[0].x, prevPositions[0].y, nx, ny, wrappedX ? "x" : "y");
         }
 
         if (willGrow) {
@@ -1116,7 +1339,9 @@
           advanceLandscape();
         }
 
-        if (Math.hypot(figure.x - nx, figure.y - ny) < 3.2) {
+        const fdx = Math.min(Math.abs(figure.x - nx), COLS - Math.abs(figure.x - nx));
+        const fdy = Math.min(Math.abs(figure.y - ny), ROWS - Math.abs(figure.y - ny));
+        if (Math.hypot(fdx, fdy) < 3.0) {
           stepFigure();
         }
       }
@@ -1195,6 +1420,13 @@
           if (b.age >= b.life) bursts.splice(i, 1);
         }
 
+        for (let i = passthroughFlashes.length - 1; i >= 0; i--) {
+          passthroughFlashes[i].age += dt;
+          if (passthroughFlashes[i].age >= passthroughFlashes[i].life) {
+            passthroughFlashes.splice(i, 1);
+          }
+        }
+
         figure.moveTimer += dt;
         const figInterval = Math.max(0.36, 0.58 - eraIndex * 0.05);
         if (figure.moveTimer >= figInterval) {
@@ -1210,7 +1442,7 @@
         }
       }
 
-      // Pure ASCII Matrix Backdrop surrounding the playbox
+      // Full-screen ASCII Matrix Backdrop
       function renderBackdrop() {
         const dpr = window.devicePixelRatio || 1;
         const vw = window.innerWidth;
@@ -1229,9 +1461,9 @@
         bgCtx.fillStyle = land.bg;
         bgCtx.fillRect(0, 0, vw, vh);
 
-        const fontSize = 14;
-        const charW = 9.0;
-        const charH = 18;
+        const fontSize = isPortrait ? 12 : 14;
+        const charW = isPortrait ? 8.0 : 9.0;
+        const charH = isPortrait ? 16 : 18;
         const cols = Math.ceil(vw / charW);
         const rows = Math.ceil(vh / charH);
 
@@ -1247,7 +1479,7 @@
         }
 
         bgCtx.fillStyle = land.terrainColor;
-        const horizonRow = Math.floor(rows * 0.62);
+        const horizonRow = Math.floor(rows * 0.64);
 
         if (land.id === "steppe") {
           for (let r = horizonRow; r < rows; r++) {
@@ -1307,14 +1539,16 @@
           }
         }
 
-        bgCtx.fillStyle = "rgba(244, 236, 216, 0.20)";
-        bgCtx.fillText("+-- IN THEIR WAKE // WALK AGAIN", 14, 12);
-        bgCtx.fillText(`${land.short} --+`, Math.max(14, vw - 180), 12);
+        if (!isPortrait) {
+          bgCtx.fillStyle = "rgba(244, 236, 216, 0.20)";
+          bgCtx.fillText("+-- IN THEIR WAKE // WALK AGAIN", 14, 12);
+          bgCtx.fillText(`${land.short} --+`, Math.max(14, vw - 180), 12);
+        }
 
         bgCtx.restore();
       }
 
-      // Pure ASCII Matrix Playing Field
+      // Pure ASCII Matrix Playing Field with Edge-Passthrough Seam Indicators
       function renderBoard() {
         const dpr = window.devicePixelRatio || 1;
         const rect = canvas.getBoundingClientRect();
@@ -1336,7 +1570,7 @@
         ctx.fillStyle = land.boardBg;
         ctx.fillRect(0, 0, cw, ch);
 
-        const baseFont = Math.max(11, Math.floor(Math.min(cellW * 0.56, cellH * 0.50)));
+        const baseFont = Math.max(10, Math.floor(Math.min(cellW * 0.56, cellH * 0.50)));
         ctx.font = `${baseFont}px "JetBrains Mono", "Fira Code", monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -1349,7 +1583,42 @@
           }
         }
 
-        // 2. Faint memorial marks left wherever you stumbled & chose to Walk Again
+        // 2. Live edge-passthrough alignment beacon when head approaches any edge!
+        if (state === "playing" && snake.length > 0) {
+          const hd = snake[0];
+          ctx.save();
+          ctx.fillStyle = land.accent;
+          ctx.globalAlpha = 0.42;
+          if (dir.x !== 0 && (hd.x <= 2 || hd.x >= COLS - 3)) {
+            const py = (hd.y + 0.5) * cellH;
+            ctx.fillRect(0, py - cellH * 0.32, 3, cellH * 0.64);
+            ctx.fillRect(cw - 3, py - cellH * 0.32, 3, cellH * 0.64);
+          }
+          if (dir.y !== 0 && (hd.y <= 2 || hd.y >= ROWS - 3)) {
+            const px = (hd.x + 0.5) * cellW;
+            ctx.fillRect(px - cellW * 0.32, 0, cellW * 0.64, 3);
+            ctx.fillRect(px - cellW * 0.32, ch - 3, cellW * 0.64, 3);
+          }
+          ctx.restore();
+        }
+
+        // 3. Paired ASCII passthrough ripples on both exit & entry cells
+        for (const f of passthroughFlashes) {
+          const frac = Math.max(0, 1 - f.age / f.life);
+          const fx = (f.x + 0.5) * cellW;
+          const fy = (f.y + 0.5) * cellH;
+          ctx.save();
+          ctx.globalAlpha = frac * 0.85;
+          ctx.strokeStyle = f.color;
+          ctx.lineWidth = 1.5;
+          const rad = Math.min(cellW, cellH) * (0.28 + (1 - frac) * 0.55);
+          ctx.strokeRect(fx - rad, fy - rad, rad * 2, rad * 2);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.axis === "x" ? "::" : "==", fx, fy);
+          ctx.restore();
+        }
+
+        // 4. Faint memorial marks left wherever you stumbled & chose to Walk Again
         for (const m of memorials) {
           const pulse = 0.24 + Math.sin(bgClock * 1.8 + m.walkNum) * 0.08;
           ctx.save();
@@ -1359,7 +1628,7 @@
           ctx.restore();
         }
 
-        // 3. Glowing ASCII Horizon Gate when open
+        // 5. Glowing ASCII Horizon Gate when open
         if (horizonGate) {
           const pulse = 0.65 + Math.sin(bgClock * 5) * 0.35;
           ctx.save();
@@ -1369,12 +1638,12 @@
           ctx.shadowBlur = 14;
           ctx.font = `700 ${baseFont}px "JetBrains Mono", monospace`;
           for (const c of horizonGate.cells) {
-            ctx.fillText(">>", (c.x + 0.5) * cellW, (c.y + 0.5) * cellH);
+            ctx.fillText(horizonGate.glyph, (c.x + 0.5) * cellW, (c.y + 0.5) * cellH);
           }
           ctx.restore();
         }
 
-        // 4. Luminous figure's fading ASCII wake
+        // 6. Luminous figure wake
         for (const t of figure.trail) {
           const frac = Math.max(0, 1 - t.age / 2.8);
           const glyph = frac > 0.65 ? ":" : frac > 0.3 ? "." : "'";
@@ -1384,11 +1653,11 @@
         }
         ctx.globalAlpha = 1;
 
-        // 5. Fallen petals in pure ASCII
+        // 7. Fallen petals in pure ASCII
         for (const p of petals) {
           const rem = Math.max(0, 1 - p.age / p.maxLife);
           const alpha = rem < 0.28 ? rem / 0.28 : 1;
-          const bob = Math.sin(elapsed * 3.4 + p.x) * 1.8;
+          const bob = Math.sin(elapsed * 3.4 + p.x) * 1.6;
           const px = (p.x + 0.5) * cellW;
           const py = (p.y + 0.5) * cellH + bob;
 
@@ -1402,7 +1671,7 @@
           ctx.restore();
         }
 
-        // 6. The Luminous Figure ("Their Potential") — glowing '@'
+        // 8. Luminous Figure ('@')
         const fx = (figure.x + 0.5) * cellW;
         const fy = (figure.y + 0.5) * cellH;
         ctx.save();
@@ -1413,12 +1682,12 @@
         ctx.fillText("@", fx, fy);
         ctx.restore();
 
-        // 7. Trailing Potted Flowers (sparse ASCII sprout -> rich glowing layered ASCII bloom)
-        const smallFont = Math.max(9, Math.floor(Math.min(cellW * 0.40, cellH * 0.42)));
+        // 9. Trailing Potted Flowers
+        const smallFont = Math.max(8, Math.floor(Math.min(cellW * 0.40, cellH * 0.42)));
         for (let i = snake.length - 1; i >= 1; i--) {
           const pot = snake[i];
           const spec = FLOWER_SPECS[pot.flowerType] || FLOWER_SPECS.sunflower;
-          const sway = pot.stage >= 2 ? Math.sin(bgClock * 2.4 + (pot.swayPhase || i)) * 1.5 : 0;
+          const sway = pot.stage >= 2 ? Math.sin(bgClock * 2.4 + (pot.swayPhase || i)) * 1.4 : 0;
           const cx = (pot.x + 0.5) * cellW;
           const cy = (pot.y + 0.5) * cellH;
           const topY = cy - cellH * 0.20;
@@ -1436,9 +1705,9 @@
           } else if (pot.stage === 1) {
             ctx.font = `700 ${smallFont}px "JetBrains Mono", monospace`;
             ctx.fillStyle = spec.color;
-            ctx.fillText(spec.bud, cx, topY - 3);
+            ctx.fillText(spec.bud, cx, topY - 2.5);
             ctx.fillStyle = land.stemColor;
-            ctx.fillText("|", cx, topY + 3);
+            ctx.fillText("|", cx, topY + 2.5);
           } else if (pot.stage === 2) {
             ctx.font = `700 ${Math.round(smallFont * 1.05)}px "JetBrains Mono", monospace`;
             ctx.fillStyle = spec.color;
@@ -1446,7 +1715,6 @@
             ctx.shadowBlur = 7;
             ctx.fillText(spec.half, cx + sway, topY);
           } else {
-            // Stage 3: Rich layered glowing ASCII bloom swaying gently above its pot
             ctx.font = `700 ${Math.max(8, Math.round(smallFont * 0.92))}px "JetBrains Mono", monospace`;
             ctx.fillStyle = spec.color;
             ctx.shadowColor = spec.color;
@@ -1461,7 +1729,7 @@
           ctx.restore();
         }
 
-        // 8. Snake Head (pure ASCII directional arrow)
+        // 10. Snake Head
         if (snake.length > 0) {
           const hx = (snake[0].x + 0.5) * cellW;
           const hy = (snake[0].y + 0.5) * cellH;
@@ -1479,7 +1747,7 @@
           ctx.restore();
         }
 
-        // 9. ASCII bursts
+        // 11. ASCII bursts
         ctx.font = `${smallFont}px "JetBrains Mono", monospace`;
         for (const b of bursts) {
           const a = Math.max(0, 1 - b.age / b.life);
@@ -1493,8 +1761,8 @@
           ctx.fillStyle = "rgba(7, 8, 12, 0.74)";
           ctx.fillRect(0, 0, cw, ch);
           ctx.fillStyle = land.accent;
-          ctx.font = `600 14px "JetBrains Mono", monospace`;
-          ctx.fillText("[ PAUSED -- PRESS SPACE TO WALK ]", cw / 2, ch / 2);
+          ctx.font = `600 13px "JetBrains Mono", monospace`;
+          ctx.fillText(isPortrait ? "[ PAUSED -- TAP TO WALK ]" : "[ PAUSED -- PRESS SPACE TO WALK ]", cw / 2, ch / 2);
         }
 
         ctx.restore();
@@ -1528,7 +1796,6 @@
         }
       }
 
-      // Keyboard: Vim (h/j/k/l) + WASD + Arrow keys
       const DIR_MAP = {
         arrowup: [0, -1], w: [0, -1], k: [0, -1],
         arrowdown: [0, 1], s: [0, 1], j: [0, 1],
@@ -1546,22 +1813,9 @@
           if (k === "escape" || k === "?") toggleNote(false);
           return;
         }
-
-        if (k === "?") {
-          toggleNote(true);
-          return;
-        }
-
-        if (k === "m") {
-          setMuted(!muted);
-          return;
-        }
-
-        if (k === "r") {
-          ensureAudio();
-          resetGame();
-          return;
-        }
+        if (k === "?") { toggleNote(true); return; }
+        if (k === "m") { setMuted(!muted); return; }
+        if (k === "r") { ensureAudio(); resetGame(); return; }
 
         if (state === "intro") {
           if (k === " " || k === "enter") {
@@ -1571,7 +1825,7 @@
             ensureAudio();
             resetGame();
             const [dx, dy] = DIR_MAP[k];
-            if (!(dx === -1 && dy === 0)) queueDir(dx, dy);
+            if (!(dx === -dir.x && dy === -dir.y)) queueDir(dx, dy);
           }
           return;
         }
@@ -1596,7 +1850,7 @@
         }
       });
 
-      // Mobile touch swipe & tap support
+      // Mobile touch swipe anywhere on the playbox
       let touchStart = null;
       boardWrap.addEventListener("touchstart", (e) => {
         if (noteOpen) return;
@@ -1611,7 +1865,10 @@
         const dy = t.clientY - touchStart.y;
         touchStart = null;
 
-        if (Math.hypot(dx, dy) < 22) return;
+        if (Math.hypot(dx, dy) < 20) {
+          if (state === "paused") state = "playing";
+          return;
+        }
         if (state === "intro") {
           ensureAudio();
           resetGame();
@@ -1622,12 +1879,41 @@
         }
         if (state !== "playing") return;
 
-        if (Math.abs(dx) > Math.abs(dy)) {
-          queueDir(dx > 0 ? 1 : -1, 0);
-        } else {
-          queueDir(0, dy > 0 ? 1 : -1);
-        }
+        if (Math.abs(dx) > Math.abs(dy)) queueDir(dx > 0 ? 1 : -1, 0);
+        else queueDir(0, dy > 0 ? 1 : -1);
       }, { passive: true });
+
+      // On-screen ASCII D-pad buttons for mobile
+      document.querySelectorAll(".dpad button").forEach((btn) => {
+        const handler = (e) => {
+          e.preventDefault();
+          const [dx, dy] = btn.dataset.dir.split(",").map(Number);
+          if (state === "intro") {
+            ensureAudio();
+            resetGame();
+          } else if (state === "reflection") {
+            ensureAudio();
+            resumeWalkAgain();
+            return;
+          } else if (state === "paused") {
+            state = "playing";
+          }
+          queueDir(dx, dy);
+        };
+        btn.addEventListener("touchstart", handler, { passive: false });
+        btn.addEventListener("mousedown", handler);
+      });
+
+      mobPauseBtn.addEventListener("click", () => {
+        if (state === "playing") state = "paused";
+        else if (state === "paused") state = "playing";
+        else if (state === "reflection") { ensureAudio(); resumeWalkAgain(); }
+      });
+
+      mobResetBtn.addEventListener("click", () => {
+        ensureAudio();
+        resetGame();
+      });
 
       startBtn.addEventListener("click", () => {
         ensureAudio();
@@ -1643,7 +1929,9 @@
       muteBtn.addEventListener("click", () => setMuted(!muted));
       noteBtn.addEventListener("click", () => toggleNote(!noteOpen));
       closeNoteBtn.addEventListener("click", () => toggleNote(false));
+      window.addEventListener("resize", syncViewportLayout);
 
+      syncViewportLayout();
       applyEraTheme(0);
       requestAnimationFrame(loop);
     })();
