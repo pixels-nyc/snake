@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>In Their Wake — Petals</title>
+  <title>IN THEIR WAKE — ASCII Petals</title>
   <style>
     :root {
-      --bg: #0f0d13;
-      --ink: #efe9f4;
-      --muted: rgba(239, 233, 244, 0.56);
-      --faint: rgba(239, 233, 244, 0.16);
-      --accent: #f3a6b8;
-      --gold: #f5d08a;
+      --bg: #08090c;
+      --ink: #ece6dc;
+      --muted: rgba(236, 230, 220, 0.56);
+      --accent: #f3c869;
+      --pot: #c96f4b;
+      --stem: #7ec274;
     }
 
     * {
@@ -21,93 +21,144 @@
     }
 
     html, body {
+      width: 100%;
       height: 100%;
       background: var(--bg);
       color: var(--ink);
-      font-family: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
       overflow: hidden;
       user-select: none;
     }
 
-    body {
+    /* Full-viewport animated ASCII landscape canvas behind everything */
+    #backdrop {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+    }
+
+    /* Subtle CRT scanline sheen */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.14) 3px,
+        rgba(0, 0, 0, 0.14) 4px
+      );
+    }
+
+    .terminal-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at 50% 35%, #1d1726 0%, #0d0b11 72%);
-      transition: background 2.4s ease;
+      padding: 16px;
     }
 
-    .shell {
-      width: min(92vw, 820px);
+    .terminal-frame {
+      width: min(94vw, 860px);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 8px;
+      background: rgba(9, 10, 14, 0.84);
+      border: 1px solid rgba(243, 200, 105, 0.28);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+        0 24px 80px rgba(0, 0, 0, 0.78),
+        0 0 42px rgba(243, 200, 105, 0.07);
+      padding: 12px 14px;
+      backdrop-filter: blur(2px);
     }
 
-    header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 0 4px;
-    }
-
-    .title-group {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
-    }
-
-    h1 {
-      font-size: 1.05rem;
-      font-weight: 500;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ink);
-    }
-
-    .era-tag {
-      font-size: 0.78rem;
-      letter-spacing: 0.08em;
-      color: var(--gold);
-      opacity: 0.85;
-      transition: color 1.5s ease;
-    }
-
-    .hud {
+    .term-bar {
       display: flex;
       align-items: center;
-      gap: 20px;
-      font-size: 0.82rem;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      border-bottom: 1px dashed rgba(236, 230, 220, 0.18);
+      padding-bottom: 8px;
+    }
+
+    .term-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .term-title .brand {
+      color: var(--ink);
+      font-weight: 700;
+      letter-spacing: 0.10em;
+    }
+
+    .term-title .era {
+      color: var(--accent);
+      transition: color 1.2s ease;
+    }
+
+    .term-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
 
-    .hud strong {
+    .term-stats strong {
       color: var(--ink);
-      font-weight: 500;
-      margin-left: 4px;
+      font-weight: 600;
     }
 
-    .stage-wrap {
+    .board-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      border-radius: 14px;
+      background: rgba(7, 8, 12, 0.90);
+      border: 1px solid rgba(236, 230, 220, 0.16);
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      box-shadow:
-        0 24px 70px rgba(0, 0, 0, 0.55),
-        inset 0 0 60px rgba(243, 166, 184, 0.04);
-      background: #120f18;
     }
 
-    canvas {
+    #game {
       display: block;
       width: 100%;
       height: 100%;
+    }
+
+    .banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 14px;
+      background: rgba(8, 9, 13, 0.92);
+      border: 1px solid rgba(243, 200, 105, 0.42);
+      font-size: 0.75rem;
+      letter-spacing: 0.10em;
+      color: var(--accent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s ease;
+      white-space: nowrap;
+    }
+
+    .banner.show {
+      opacity: 1;
     }
 
     .overlay {
@@ -118,11 +169,10 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 32px;
-      background: rgba(12, 10, 17, 0.72);
-      backdrop-filter: blur(8px);
+      padding: 24px;
+      background: rgba(8, 9, 13, 0.88);
       opacity: 1;
-      transition: opacity 0.6s ease;
+      transition: opacity 0.5s ease;
       pointer-events: auto;
     }
 
@@ -131,248 +181,297 @@
       pointer-events: none;
     }
 
+    .ascii-art-mini {
+      font-size: 0.76rem;
+      line-height: 1.2;
+      color: var(--accent);
+      margin-bottom: 14px;
+      white-space: pre;
+      text-shadow: 0 0 10px rgba(243, 200, 105, 0.35);
+    }
+
     .overlay .eyebrow {
-      font-size: 0.72rem;
-      letter-spacing: 0.24em;
+      font-size: 0.70rem;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--accent);
-      margin-bottom: 12px;
-      opacity: 0.9;
+      margin-bottom: 10px;
     }
 
     .overlay h2 {
-      font-family: Georgia, "Times New Roman", serif;
-      font-weight: 400;
-      font-size: clamp(1.5rem, 3.2vw, 2.2rem);
-      line-height: 1.25;
+      font-size: clamp(1.08rem, 2.3vw, 1.48rem);
+      font-weight: 600;
+      line-height: 1.35;
       color: var(--ink);
-      margin-bottom: 14px;
-      max-width: 520px;
+      margin-bottom: 12px;
+      max-width: 560px;
     }
 
     .overlay p {
-      font-size: 0.92rem;
+      font-size: 0.82rem;
       line-height: 1.65;
       color: var(--muted);
-      max-width: 460px;
-      margin-bottom: 26px;
+      max-width: 540px;
+      margin-bottom: 20px;
     }
 
-    .summary-stats {
-      display: flex;
-      gap: 28px;
-      margin-bottom: 28px;
-      padding: 12px 24px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: rgba(255, 255, 255, 0.03);
-      font-size: 0.84rem;
+    .summary-box {
+      display: none;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 20px;
+      padding: 8px 16px;
+      border: 1px dashed rgba(236, 230, 220, 0.24);
+      font-size: 0.78rem;
       color: var(--muted);
     }
 
-    .summary-stats strong {
+    .summary-box strong {
       color: var(--ink);
-      font-weight: 500;
-      margin-left: 5px;
     }
 
     .btn {
       appearance: none;
-      border: 1px solid rgba(243, 166, 184, 0.42);
-      background: rgba(243, 166, 184, 0.12);
-      color: var(--ink);
-      font-size: 0.84rem;
+      font-family: inherit;
+      font-size: 0.80rem;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      padding: 11px 26px;
-      border-radius: 999px;
+      color: var(--ink);
+      background: rgba(243, 200, 105, 0.12);
+      border: 1px solid rgba(243, 200, 105, 0.58);
+      padding: 9px 22px;
       cursor: pointer;
-      transition: background 0.25s ease, transform 0.2s ease, border-color 0.25s ease;
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .btn:hover {
-      background: rgba(243, 166, 184, 0.22);
-      border-color: rgba(243, 166, 184, 0.72);
-      transform: translateY(-1px);
+      background: rgba(243, 200, 105, 0.24);
+      border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(243, 200, 105, 0.25);
     }
 
-    footer {
+    .term-foot {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      min-height: 28px;
-      padding: 0 4px;
+      gap: 12px;
+      min-height: 22px;
+      font-size: 0.76rem;
+      border-top: 1px dashed rgba(236, 230, 220, 0.16);
+      padding-top: 8px;
     }
 
     .whisper {
-      font-family: Georgia, "Times New Roman", serif;
-      font-style: italic;
-      font-size: 0.94rem;
-      color: rgba(239, 233, 244, 0.78);
+      color: rgba(236, 230, 220, 0.86);
       opacity: 0;
-      transform: translateY(3px);
-      transition: opacity 0.9s ease, transform 0.9s ease;
+      transition: opacity 0.7s ease;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .whisper.visible {
       opacity: 1;
-      transform: translateY(0);
+    }
+
+    .whisper::before {
+      content: "> ";
+      color: var(--accent);
     }
 
     .controls {
-      font-size: 0.74rem;
-      letter-spacing: 0.06em;
-      color: rgba(239, 233, 244, 0.36);
+      color: rgba(236, 230, 220, 0.42);
       white-space: nowrap;
+      font-size: 0.71rem;
     }
 
     .controls button {
       background: none;
       border: none;
-      color: inherit;
       font: inherit;
+      color: var(--accent);
       cursor: pointer;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      margin-left: 10px;
+      margin-left: 8px;
     }
 
     .controls button:hover {
-      color: var(--ink);
+      text-decoration: underline;
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <div class="title-group">
-        <h1>In Their Wake</h1>
-        <span class="era-tag" id="eraTag">I · Golden Hour</span>
-      </div>
-      <div class="hud">
-        <span>Petals <strong id="scoreVal">0</strong></span>
-        <span>Time <strong id="timeVal">0:00</strong></span>
-        <span>Best <strong id="bestVal">0</strong></span>
-      </div>
-    </header>
+  <canvas id="backdrop"></canvas>
+  <div class="scanlines"></div>
 
-    <div class="stage-wrap">
-      <canvas id="game"></canvas>
-
-      <div class="overlay" id="overlay">
-        <div class="eyebrow" id="ovEyebrow">A quiet snake game</div>
-        <h2 id="ovTitle">They always stayed just ahead of reach.</h2>
-        <p id="ovBody">
-          You saw a whole horizon in them. Follow the light they leave behind,
-          and gather the petals that fall in their wake before time carries them away.
-        </p>
-        <div class="summary-stats" id="ovStats" style="display: none;">
-          <span>Petals <strong id="endPetals">0</strong></span>
-          <span>Time <strong id="endTime">0:00</strong></span>
-          <span>Passage <strong id="endEra">I</strong></span>
+  <div class="terminal-wrap">
+    <div class="terminal-frame" id="frame">
+      <div class="term-bar">
+        <div class="term-title">
+          <span class="brand">[ IN THEIR WAKE ]</span>
+          <span class="era" id="eraTag">I · SUNFLOWER STEPPE // EASTERN PLAINS</span>
         </div>
-        <button class="btn" id="startBtn">Begin</button>
+        <div class="term-stats">
+          <span>PETALS:<strong id="scoreVal">00</strong></span>
+          <span>BLOOMED:<strong id="bloomVal">00</strong></span>
+          <span>TIME:<strong id="timeVal">0:00</strong></span>
+          <span>BEST:<strong id="bestVal">00</strong></span>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <canvas id="game"></canvas>
+        <div class="banner" id="banner"></div>
+
+        <div class="overlay" id="overlay">
+          <div class="ascii-art-mini" id="asciiArt">   ☼      ❀      ✿      ✽
+  \│/    \│/    \│/    \│/
+  └█┘    └█┘    └█┘    └█┘</div>
+          <div class="eyebrow" id="ovEyebrow">UKRAINE · THE MIDDLE EAST · YOUNG LIVES CARRIED FORWARD</div>
+          <h2 id="ovTitle">War interrupts what was meant to grow.</h2>
+          <p id="ovBody">
+            Travel across changing ASCII landscapes — sunflower plains, winter courtyards,
+            and olive limestone terraces. Gather the petals falling in the wake of young
+            potential; each petal takes root in a clay pot trailing behind you and grows
+            into a full flower over time.
+          </p>
+          <div class="summary-box" id="ovStats">
+            <span>PETALS: <strong id="endPetals">0</strong></span>
+            <span>FULL BLOOMS: <strong id="endBlooms">0</strong></span>
+            <span>TIME: <strong id="endTime">0:00</strong></span>
+            <span>LANDSCAPE: <strong id="endEra">SUNFLOWER STEPPE</strong></span>
+          </div>
+          <button class="btn" id="startBtn">[ ENTER · BEGIN JOURNEY ]</button>
+        </div>
+      </div>
+
+      <div class="term-foot">
+        <div class="whisper" id="whisper"></div>
+        <div class="controls">
+          [WASD/↑↓←→] MOVE · [SPACE] PAUSE · [R] RESET
+          <button id="muteBtn" type="button">[M:SND ON]</button>
+        </div>
       </div>
     </div>
-
-    <footer>
-      <div class="whisper" id="whisper"></div>
-      <div class="controls">
-        WASD / Arrows · Space pause · R restart
-        <button id="muteBtn" type="button">Sound: On</button>
-      </div>
-    </footer>
   </div>
 
   <script>
     (() => {
-      const COLS = 24;
-      const ROWS = 18;
+      const COLS = 20;
+      const ROWS = 14;
 
-      const ERAS = [
+      const LANDSCAPES = [
         {
-          name: "I · Golden Hour",
-          short: "Golden Hour",
+          id: "steppe",
+          name: "I · SUNFLOWER STEPPE // EASTERN PLAINS",
+          short: "SUNFLOWER STEPPE",
           minSec: 0,
-          bgTop: "#1b1420",
-          bgBot: "#120e17",
-          grid: "rgba(245, 208, 138, 0.04)",
-          figureColor: "#f7d488",
-          figureGlow: "rgba(247, 212, 136, 0.34)",
-          petalLife: 18,
-          stepMs: 132,
-          tagColor: "#f5d08a"
+          bg: "#0b0d14",
+          boardBg: "#090b10",
+          accent: "#f3c869",
+          border: "rgba(243, 200, 105, 0.34)",
+          gridChar: "·",
+          gridColor: "rgba(243, 200, 105, 0.10)",
+          skyColor: "rgba(243, 200, 105, 0.16)",
+          terrainColor: "rgba(214, 165, 76, 0.24)",
+          figureGlyph: "☼",
+          figureColor: "#ffe08a",
+          petalLife: 20,
+          stepMs: 145,
+          flowers: ["sunflower", "cornflower"]
         },
         {
-          name: "II · Twilight",
-          short: "Twilight",
-          minSec: 28,
-          bgTop: "#1a1326",
-          bgBot: "#0f0d1b",
-          grid: "rgba(243, 166, 184, 0.04)",
-          figureColor: "#f3a6b8",
-          figureGlow: "rgba(243, 166, 184, 0.30)",
-          petalLife: 14,
-          stepMs: 120,
-          tagColor: "#f3a6b8"
+          id: "courtyard",
+          name: "II · WINTER COURTYARD // SHELTERED SKIES",
+          short: "WINTER COURTYARD",
+          minSec: 26,
+          bg: "#080c14",
+          boardBg: "#070a11",
+          accent: "#9ec5ff",
+          border: "rgba(158, 197, 255, 0.32)",
+          gridChar: "·",
+          gridColor: "rgba(158, 197, 255, 0.10)",
+          skyColor: "rgba(186, 214, 255, 0.20)",
+          terrainColor: "rgba(130, 158, 202, 0.22)",
+          figureGlyph: "✦",
+          figureColor: "#dceaff",
+          petalLife: 16,
+          stepMs: 134,
+          flowers: ["lily", "cornflower"]
         },
         {
-          name: "III · Midnight",
-          short: "Midnight",
-          minSec: 65,
-          bgTop: "#101626",
-          bgBot: "#090c14",
-          grid: "rgba(166, 196, 243, 0.038)",
-          figureColor: "#b8cff7",
-          figureGlow: "rgba(184, 207, 247, 0.24)",
-          petalLife: 11,
-          stepMs: 110,
-          tagColor: "#b8cff7"
+          id: "olive",
+          name: "III · OLIVE & LIMESTONE // THE LEVANT",
+          short: "OLIVE & LIMESTONE",
+          minSec: 56,
+          bg: "#120b0c",
+          boardBg: "#0e0809",
+          accent: "#ef9476",
+          border: "rgba(239, 148, 118, 0.34)",
+          gridChar: "·",
+          gridColor: "rgba(239, 148, 118, 0.10)",
+          skyColor: "rgba(242, 168, 134, 0.18)",
+          terrainColor: "rgba(196, 136, 104, 0.24)",
+          figureGlyph: "✧",
+          figureColor: "#ffd0b6",
+          petalLife: 13.5,
+          stepMs: 124,
+          flowers: ["anemone", "olive"]
         },
         {
-          name: "IV · Stillness",
-          short: "Stillness",
-          minSec: 110,
-          bgTop: "#161522",
-          bgBot: "#0c0b13",
-          grid: "rgba(220, 208, 240, 0.035)",
-          figureColor: "#e8dff5",
-          figureGlow: "rgba(232, 223, 245, 0.18)",
-          petalLife: 9.5,
-          stepMs: 102,
-          tagColor: "#d9cef0"
+          id: "dawn",
+          name: "IV · CEDAR TERRACE // QUIET DAWN",
+          short: "CEDAR TERRACE",
+          minSec: 92,
+          bg: "#0e0c14",
+          boardBg: "#0a0910",
+          accent: "#f0b4c8",
+          border: "rgba(240, 180, 200, 0.34)",
+          gridChar: "·",
+          gridColor: "rgba(240, 180, 200, 0.10)",
+          skyColor: "rgba(240, 192, 212, 0.18)",
+          terrainColor: "rgba(176, 154, 194, 0.22)",
+          figureGlyph: "✶",
+          figureColor: "#fce4ec",
+          petalLife: 12,
+          stepMs: 115,
+          flowers: ["sunflower", "anemone", "olive", "lily", "cornflower"]
         }
       ];
 
-      const PETAL_PALETTE = [
-        { fill: "#f6a9bc", glow: "rgba(246, 169, 188, 0.45)" },
-        { fill: "#f7d488", glow: "rgba(247, 212, 136, 0.42)" },
-        { fill: "#e6b8f2", glow: "rgba(230, 184, 242, 0.42)" },
-        { fill: "#f5c2a8", glow: "rgba(245, 194, 168, 0.42)" },
-        { fill: "#c8d8f8", glow: "rgba(200, 216, 248, 0.40)" }
-      ];
+      const FLOWER_SPECS = {
+        sunflower:  { color: "#f6c844", glyph: "☼", bud: "°", half: "✶", petal: "✿" },
+        cornflower: { color: "#76b0ff", glyph: "✽", bud: "°", half: "✳", petal: "✾" },
+        lily:       { color: "#eef4ff", glyph: "❁", bud: "°", half: "✧", petal: "❀" },
+        anemone:    { color: "#f0626e", glyph: "❀", bud: "°", half: "✾", petal: "✿" },
+        olive:      { color: "#efe4c2", glyph: "✿", bud: "°", half: "✽", petal: "❁" }
+      };
 
       const WHISPERS = [
-        "you saw the whole horizon in them.",
-        "some petals only fall once they've moved on.",
-        "the wake stays warm longer than the footsteps.",
-        "you couldn't hold the bloom, only what it left.",
-        "time softens the edges, not the shape.",
-        "every quiet thing they never knew they gave you.",
-        "distance changes the light, not what you remember.",
-        "even after they fade, the trail still glows.",
-        "potential is a lantern that keeps burning in memory.",
-        "you grew longer with every piece you chose to carry."
+        "a classroom desk left warm in the morning.",
+        "sunflowers still turn toward a sky that remembers sirens.",
+        "an olive tree keeps count of every child who climbed it.",
+        "young hands learning to carry what was meant to grow.",
+        "across borders, the same quiet wish for an ordinary afternoon.",
+        "each clay pot trailing behind you holds a future someone deserved.",
+        "even in winter courtyards, a green stem finds a crack of light.",
+        "limestone dust settles, yet the red anemone returns.",
+        "potential does not vanish — it asks who will tend it next.",
+        "what they could have built still blooms in what you carry."
       ];
 
+      const bgCanvas = document.getElementById("backdrop");
+      const bgCtx = bgCanvas.getContext("2d");
       const canvas = document.getElementById("game");
       const ctx = canvas.getContext("2d");
 
+      const frameEl = document.getElementById("frame");
       const scoreEl = document.getElementById("scoreVal");
+      const bloomEl = document.getElementById("bloomVal");
       const timeEl = document.getElementById("timeVal");
       const bestEl = document.getElementById("bestVal");
       const eraTag = document.getElementById("eraTag");
+      const bannerEl = document.getElementById("banner");
       const whisperEl = document.getElementById("whisper");
       const overlay = document.getElementById("overlay");
       const ovEyebrow = document.getElementById("ovEyebrow");
@@ -380,15 +479,18 @@
       const ovBody = document.getElementById("ovBody");
       const ovStats = document.getElementById("ovStats");
       const endPetals = document.getElementById("endPetals");
+      const endBlooms = document.getElementById("endBlooms");
       const endTime = document.getElementById("endTime");
       const endEra = document.getElementById("endEra");
       const startBtn = document.getElementById("startBtn");
       const muteBtn = document.getElementById("muteBtn");
 
-      let bestScore = Number(localStorage.getItem("petals_best") || "0");
-      bestEl.textContent = String(bestScore);
+      const pad2 = (n) => String(n).padStart(2, "0");
 
-      // Gentle procedural Web Audio synthesizer (D major pentatonic)
+      let bestScore = Number(localStorage.getItem("petals_best") || "0");
+      bestEl.textContent = pad2(bestScore);
+
+      // Gentle procedural Web Audio synthesizer
       let audioCtx = null;
       let muted = false;
       const NOTES = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99];
@@ -405,22 +507,18 @@
         return audioCtx;
       }
 
-      function playChime(index) {
+      function playChime(index, harmonic = false) {
         const ac = ensureAudio();
         if (!ac) return;
         const now = ac.currentTime;
-        const freq = NOTES[index % NOTES.length];
-
+        const freq = NOTES[index % NOTES.length] * (harmonic ? 1.5 : 1);
         const osc = ac.createOscillator();
         const gain = ac.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.004, now + 0.45);
-
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.075, now + 0.025);
+        gain.gain.linearRampToValueAtTime(harmonic ? 0.038 : 0.068, now + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
-
         osc.connect(gain);
         gain.connect(ac.destination);
         osc.start(now);
@@ -435,48 +533,44 @@
           const osc = ac.createOscillator();
           const gain = ac.createGain();
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now + i * 0.14);
-          gain.gain.setValueAtTime(0.0001, now + i * 0.14);
-          gain.gain.linearRampToValueAtTime(0.045, now + i * 0.14 + 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 1.1);
+          osc.frequency.setValueAtTime(freq, now + i * 0.16);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.16);
+          gain.gain.linearRampToValueAtTime(0.045, now + i * 0.16 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.16 + 1.1);
           osc.connect(gain);
           gain.connect(ac.destination);
-          osc.start(now + i * 0.14);
-          osc.stop(now + i * 0.14 + 1.2);
+          osc.start(now + i * 0.16);
+          osc.stop(now + i * 0.16 + 1.15);
         });
       }
 
       // Game state
-      let state = "intro"; // intro | playing | paused | over
+      let state = "intro";
       let snake = [];
       let dir = { x: 1, y: 0 };
       let dirQueue = [];
       let petals = [];
-      let particles = [];
-      let ambientDust = [];
-      let figure = { x: 16, y: 9, trail: [], moveTimer: 0, dropTimer: 0 };
+      let bursts = [];
+      let figure = { x: 14, y: 7, trail: [], moveTimer: 0, dropTimer: 0 };
       let score = 0;
       let elapsed = 0;
+      let bgClock = 0;
       let eraIndex = 0;
       let stepAccum = 0;
       let lastFrame = performance.now();
       let whisperTimer = 0;
       let whisperIdx = 0;
+      let bannerTimer = 0;
 
-      function initDust() {
-        ambientDust = [];
-        for (let i = 0; i < 36; i++) {
-          ambientDust.push({
-            x: Math.random(),
-            y: Math.random(),
-            r: 0.8 + Math.random() * 1.8,
-            vx: (Math.random() - 0.5) * 0.012,
-            vy: 0.008 + Math.random() * 0.016,
-            alpha: 0.12 + Math.random() * 0.25,
-            phase: Math.random() * Math.PI * 2
-          });
-        }
-      }
+      // Ambient ASCII sky/weather particles for the full-screen terminal backdrop
+      const skyMotes = Array.from({ length: 65 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.012,
+        vy: 0.010 + Math.random() * 0.022,
+        glyph: ["·", "°", "✦", "*", "˙"][Math.floor(Math.random() * 5)],
+        phase: Math.random() * Math.PI * 2
+      }));
 
       function formatTime(sec) {
         const s = Math.floor(sec);
@@ -485,10 +579,39 @@
         return `${m}:${r < 10 ? "0" : ""}${r}`;
       }
 
+      function growthStageForAge(age) {
+        if (age >= 28) return 3; // Full bloom in clay pot
+        if (age >= 16) return 2; // Half-open flower
+        if (age >= 7) return 1;  // Stem + colored bud
+        return 0;                // Twin-leaf sprout in clay pot
+      }
+
+      function countBloomed() {
+        let n = 0;
+        for (let i = 1; i < snake.length; i++) {
+          if (snake[i].stage >= 3) n++;
+        }
+        return n;
+      }
+
+      function applyEraTheme(idx) {
+        const land = LANDSCAPES[idx];
+        document.documentElement.style.setProperty("--accent", land.accent);
+        frameEl.style.borderColor = land.border;
+        eraTag.textContent = land.name;
+        eraTag.style.color = land.accent;
+      }
+
       function showWhisper(text) {
         whisperEl.textContent = text;
         whisperEl.classList.add("visible");
-        whisperTimer = 4.6;
+        whisperTimer = 5.2;
+      }
+
+      function showBanner(text) {
+        bannerEl.textContent = `[ ${text} ]`;
+        bannerEl.classList.add("show");
+        bannerTimer = 3.2;
       }
 
       function isOccupiedBySnake(x, y) {
@@ -501,34 +624,34 @@
 
       function dropPetalAt(x, y, lifeOverride) {
         if (isOccupiedBySnake(x, y) || hasPetalAt(x, y)) return false;
-        const era = ERAS[eraIndex];
-        const pal = PETAL_PALETTE[Math.floor(Math.random() * PETAL_PALETTE.length)];
-        const maxLife = lifeOverride || era.petalLife;
+        const land = LANDSCAPES[eraIndex];
+        const flowerType = land.flowers[Math.floor(Math.random() * land.flowers.length)];
+        const spec = FLOWER_SPECS[flowerType];
         petals.push({
           x,
           y,
           age: 0,
-          maxLife,
-          rot: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 0.8,
-          fill: pal.fill,
-          glow: pal.glow
+          maxLife: lifeOverride || land.petalLife,
+          flowerType,
+          color: spec.color,
+          glyph: spec.petal
         });
         return true;
       }
 
-      function spawnBurst(gx, gy, color, count = 10) {
-        for (let i = 0; i < count; i++) {
-          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-          const spd = 0.6 + Math.random() * 1.8;
-          particles.push({
+      function spawnAsciiBurst(gx, gy, color) {
+        const chars = ["✦", "·", "*", "+"];
+        for (let i = 0; i < 8; i++) {
+          const ang = (Math.PI * 2 * i) / 8 + Math.random() * 0.3;
+          const spd = 0.8 + Math.random() * 1.4;
+          bursts.push({
             x: gx + 0.5,
             y: gy + 0.5,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
             age: 0,
-            life: 0.55 + Math.random() * 0.45,
-            size: 1.6 + Math.random() * 2.2,
+            life: 0.55 + Math.random() * 0.3,
+            glyph: chars[i % chars.length],
             color
           });
         }
@@ -544,9 +667,8 @@
           { x: 0, y: -1 }
         ];
 
-        // Prefer staying gently ahead / away from the player without hugging corners
         let bestMove = null;
-        let bestScoreVal = -Infinity;
+        let bestVal = -Infinity;
         for (const d of dirs) {
           const nx = figure.x + d.x;
           const ny = figure.y + d.y;
@@ -554,24 +676,22 @@
           if (isOccupiedBySnake(nx, ny)) continue;
 
           const distToPlayer = Math.hypot(nx - head.x, ny - head.y);
-          const centerPull = -0.18 * Math.hypot(nx - COLS / 2, ny - ROWS / 2);
-          const idealDist = 6 + eraIndex * 1.5;
-          const distScore = -Math.abs(distToPlayer - idealDist) + (distToPlayer < 4 ? -3 : 0);
-          const jitter = Math.random() * 1.8;
-          const total = distScore + centerPull + jitter;
-          if (total > bestScoreVal) {
-            bestScoreVal = total;
+          const centerPull = -0.22 * Math.hypot(nx - COLS / 2, ny - ROWS / 2);
+          const idealDist = 5.2 + eraIndex * 1.1;
+          const distScore = -Math.abs(distToPlayer - idealDist) + (distToPlayer < 3.5 ? -3.2 : 0);
+          const total = distScore + centerPull + Math.random() * 1.9;
+          if (total > bestVal) {
+            bestVal = total;
             bestMove = { x: nx, y: ny };
           }
         }
 
         if (bestMove) {
           figure.trail.unshift({ x: prev.x, y: prev.y, age: 0 });
-          if (figure.trail.length > 14) figure.trail.pop();
+          if (figure.trail.length > 10) figure.trail.pop();
           figure.x = bestMove.x;
           figure.y = bestMove.y;
 
-          // Drop a petal in their wake
           figure.dropTimer++;
           const maxPetals = Math.max(3, 5 - Math.floor(eraIndex / 2));
           if (petals.length < maxPetals && (figure.dropTimer >= 3 || petals.length === 0)) {
@@ -584,32 +704,32 @@
 
       function resetGame() {
         snake = [
-          { x: 6, y: 9, color: "#efe9f4" },
-          { x: 5, y: 9, color: "#e5d5e8" },
-          { x: 4, y: 9, color: "#d7c2de" }
+          { x: 5, y: 7, isHead: true },
+          { x: 4, y: 7, flowerType: "sunflower", age: 8, stage: 1 },
+          { x: 3, y: 7, flowerType: "olive", age: 18, stage: 2 }
         ];
         dir = { x: 1, y: 0 };
         dirQueue = [];
         petals = [];
-        particles = [];
-        figure = { x: 16, y: 9, trail: [], moveTimer: 0, dropTimer: 0 };
+        bursts = [];
+        figure = { x: 14, y: 7, trail: [], moveTimer: 0, dropTimer: 0 };
         score = 0;
         elapsed = 0;
         eraIndex = 0;
         stepAccum = 0;
         whisperIdx = 0;
 
-        scoreEl.textContent = "0";
+        scoreEl.textContent = "00";
+        bloomEl.textContent = "00";
         timeEl.textContent = "0:00";
-        eraTag.textContent = ERAS[0].name;
-        eraTag.style.color = ERAS[0].tagColor;
+        applyEraTheme(0);
 
-        // Seed two initial petals along their wake
-        dropPetalAt(12, 9, 22);
-        dropPetalAt(14, 9, 22);
+        dropPetalAt(10, 7, 24);
+        dropPetalAt(12, 7, 24);
 
         state = "playing";
         overlay.classList.add("hidden");
+        showBanner(LANDSCAPES[0].name);
         showWhisper(WHISPERS[0]);
         whisperIdx = 1;
       }
@@ -617,34 +737,34 @@
       function endGame(reason) {
         state = "over";
         playEndTone();
+        const bloomed = countBloomed();
         if (score > bestScore) {
           bestScore = score;
           localStorage.setItem("petals_best", String(bestScore));
-          bestEl.textContent = String(bestScore);
+          bestEl.textContent = pad2(bestScore);
         }
 
-        ovEyebrow.textContent = ERAS[eraIndex].name;
+        ovEyebrow.textContent = LANDSCAPES[eraIndex].name;
         ovTitle.textContent =
-          score === 0
-            ? "They drifted past before you could reach them."
-            : "You couldn't keep them — only what fell in their wake.";
+          bloomed > 0
+            ? `${bloomed} ${bloomed === 1 ? "flower" : "flowers"} bloomed in the pots behind you.`
+            : "Every petal you gathered still took root.";
         ovBody.textContent =
           reason === "self"
-            ? "You crossed back into the trail you were still carrying."
-            : "You reached the edge of where their path went.";
+            ? "You crossed back into the trailing garden of memories you carried."
+            : "You reached the border of this landscape — yet what you tended remains.";
 
         ovStats.style.display = "flex";
         endPetals.textContent = String(score);
+        endBlooms.textContent = String(bloomed);
         endTime.textContent = formatTime(elapsed);
-        endEra.textContent = ERAS[eraIndex].short;
-        startBtn.textContent = "Walk Again";
+        endEra.textContent = LANDSCAPES[eraIndex].short;
+        startBtn.textContent = "[ ENTER · WALK AGAIN ]";
         overlay.classList.remove("hidden");
       }
 
       function stepSnake() {
-        if (dirQueue.length > 0) {
-          dir = dirQueue.shift();
-        }
+        if (dirQueue.length > 0) dir = dirQueue.shift();
         const head = snake[0];
         const nx = head.x + dir.x;
         const ny = head.y + dir.y;
@@ -654,11 +774,9 @@
           return;
         }
 
-        // Check if eating a petal
         const petalIdx = petals.findIndex((p) => p.x === nx && p.y === ny);
         const willGrow = petalIdx !== -1;
 
-        // Check self-collision (tail moves away unless growing)
         const checkLen = willGrow ? snake.length : snake.length - 1;
         for (let i = 0; i < checkLen; i++) {
           if (snake[i].x === nx && snake[i].y === ny) {
@@ -667,14 +785,28 @@
           }
         }
 
-        let newColor = head.color;
+        const prevPositions = snake.map((s) => ({ x: s.x, y: s.y }));
+        snake[0].x = nx;
+        snake[0].y = ny;
+        for (let i = 1; i < snake.length; i++) {
+          snake[i].x = prevPositions[i - 1].x;
+          snake[i].y = prevPositions[i - 1].y;
+        }
+
         if (willGrow) {
           const p = petals.splice(petalIdx, 1)[0];
-          newColor = p.fill;
+          const tailPos = prevPositions[prevPositions.length - 1];
+          snake.push({
+            x: tailPos.x,
+            y: tailPos.y,
+            flowerType: p.flowerType,
+            age: 0,
+            stage: 0
+          });
           score++;
-          scoreEl.textContent = String(score);
+          scoreEl.textContent = pad2(score);
           playChime(score);
-          spawnBurst(nx, ny, p.fill, 12);
+          spawnAsciiBurst(nx, ny, p.color);
 
           if (score % 2 === 1) {
             showWhisper(WHISPERS[whisperIdx % WHISPERS.length]);
@@ -682,29 +814,21 @@
           }
         }
 
-        snake.unshift({ x: nx, y: ny, color: newColor });
-        if (!willGrow) {
-          snake.pop();
-        }
-
-        // If player gets close to the luminous figure, it gently drifts away
-        if (Math.hypot(figure.x - nx, figure.y - ny) < 3.5) {
+        if (Math.hypot(figure.x - nx, figure.y - ny) < 3.2) {
           stepFigure();
         }
       }
 
       function update(dt) {
-        // Ambient floating dust always moves gently
-        for (const d of ambientDust) {
-          d.x += d.vx * dt;
-          d.y += d.vy * dt;
-          d.phase += dt * 0.9;
-          if (d.y > 1.02) {
-            d.y = -0.02;
-            d.x = Math.random();
-          }
-          if (d.x < -0.02) d.x = 1.02;
-          if (d.x > 1.02) d.x = -0.02;
+        bgClock += dt;
+
+        for (const m of skyMotes) {
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          m.phase += dt * 1.1;
+          if (m.y > 1.03) { m.y = -0.02; m.x = Math.random(); }
+          if (m.x < -0.02) m.x = 1.02;
+          if (m.x > 1.02) m.x = -0.02;
         }
 
         if (state !== "playing") return;
@@ -712,75 +836,82 @@
         elapsed += dt;
         timeEl.textContent = formatTime(elapsed);
 
-        // Advance era as time passes
+        let bloomedNow = 0;
+        for (let i = 1; i < snake.length; i++) {
+          const pot = snake[i];
+          pot.age += dt;
+          const st = growthStageForAge(pot.age);
+          if (st > pot.stage) {
+            pot.stage = st;
+            if (st === 3) {
+              spawnAsciiBurst(pot.x, pot.y, FLOWER_SPECS[pot.flowerType].color);
+              playChime(i + 3, true);
+            }
+          }
+          if (pot.stage >= 3) bloomedNow++;
+        }
+        bloomEl.textContent = pad2(bloomedNow);
+
         let nextEra = eraIndex;
-        for (let i = ERAS.length - 1; i >= 0; i--) {
-          if (elapsed >= ERAS[i].minSec) {
+        for (let i = LANDSCAPES.length - 1; i >= 0; i--) {
+          if (elapsed >= LANDSCAPES[i].minSec) {
             nextEra = i;
             break;
           }
         }
         if (nextEra !== eraIndex) {
           eraIndex = nextEra;
-          eraTag.textContent = ERAS[eraIndex].name;
-          eraTag.style.color = ERAS[eraIndex].tagColor;
+          applyEraTheme(eraIndex);
+          showBanner(LANDSCAPES[eraIndex].name);
         }
 
-        // Whisper fade
         if (whisperTimer > 0) {
           whisperTimer -= dt;
-          if (whisperTimer <= 0) {
-            whisperEl.classList.remove("visible");
-          }
+          if (whisperTimer <= 0) whisperEl.classList.remove("visible");
+        }
+        if (bannerTimer > 0) {
+          bannerTimer -= dt;
+          if (bannerTimer <= 0) bannerEl.classList.remove("show");
         }
 
-        // Update figure wake trail
         for (let i = figure.trail.length - 1; i >= 0; i--) {
           figure.trail[i].age += dt;
-          if (figure.trail[i].age > 3.2) figure.trail.splice(i, 1);
+          if (figure.trail[i].age > 2.8) figure.trail.splice(i, 1);
         }
 
-        // Update petals (gentle aging; fading petals dissolve into dust)
         for (let i = petals.length - 1; i >= 0; i--) {
           const p = petals[i];
           p.age += dt;
-          p.rot += p.rotSpeed * dt;
           if (p.age >= p.maxLife) {
-            spawnBurst(p.x, p.y, "rgba(239, 233, 244, 0.45)", 6);
+            spawnAsciiBurst(p.x, p.y, "rgba(236, 230, 220, 0.45)");
             petals.splice(i, 1);
           }
         }
 
-        // Ensure there's always at least one petal in their wake
         if (petals.length === 0) {
-          const fallback = figure.trail[0] || {
+          const fb = figure.trail[0] || {
             x: Math.max(1, Math.min(COLS - 2, figure.x - 1)),
             y: figure.y
           };
-          dropPetalAt(fallback.x, fallback.y);
+          dropPetalAt(fb.x, fb.y);
         }
 
-        // Update particles
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const pt = particles[i];
-          pt.age += dt;
-          pt.x += pt.vx * dt;
-          pt.y += pt.vy * dt;
-          pt.vx *= 0.96;
-          pt.vy *= 0.96;
-          if (pt.age >= pt.life) particles.splice(i, 1);
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.age += dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.age >= b.life) bursts.splice(i, 1);
         }
 
-        // Move figure smoothly on its own rhythm
         figure.moveTimer += dt;
-        const figInterval = Math.max(0.32, 0.56 - eraIndex * 0.05);
+        const figInterval = Math.max(0.36, 0.58 - eraIndex * 0.05);
         if (figure.moveTimer >= figInterval) {
           figure.moveTimer = 0;
           stepFigure();
         }
 
-        // Step snake
-        const stepSec = ERAS[eraIndex].stepMs / 1000;
+        const stepSec = LANDSCAPES[eraIndex].stepMs / 1000;
         stepAccum += dt;
         while (stepAccum >= stepSec && state === "playing") {
           stepAccum -= stepSec;
@@ -788,41 +919,129 @@
         }
       }
 
-      function drawPetal(cx, cy, size, rot, fill, glow, alpha) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
-        ctx.globalAlpha = alpha;
+      // Full-viewport ASCII Terminal Landscape Backdrop surrounding the playing field
+      function renderBackdrop() {
+        const dpr = window.devicePixelRatio || 1;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const tw = Math.round(vw * dpr);
+        const th = Math.round(vh * dpr);
+        if (bgCanvas.width !== tw || bgCanvas.height !== th) {
+          bgCanvas.width = tw;
+          bgCanvas.height = th;
+        }
 
-        // Soft halo
-        const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, size * 1.9);
-        grad.addColorStop(0, glow);
-        grad.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, size * 1.9, 0, Math.PI * 2);
-        ctx.fill();
+        bgCtx.save();
+        bgCtx.scale(dpr, dpr);
+        const land = LANDSCAPES[eraIndex];
 
-        // Teardrop petal silhouette
-        ctx.fillStyle = fill;
-        ctx.beginPath();
-        ctx.moveTo(0, -size);
-        ctx.bezierCurveTo(size * 0.85, -size * 0.35, size * 0.72, size * 0.72, 0, size * 0.95);
-        ctx.bezierCurveTo(-size * 0.72, size * 0.72, -size * 0.85, -size * 0.35, 0, -size);
-        ctx.fill();
+        bgCtx.fillStyle = land.bg;
+        bgCtx.fillRect(0, 0, vw, vh);
 
-        // Delicate vein highlight
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, -size * 0.55);
-        ctx.lineTo(0, size * 0.55);
-        ctx.stroke();
+        const fontSize = 14;
+        const charW = 9.2;
+        const charH = 18;
+        const cols = Math.ceil(vw / charW);
+        const rows = Math.ceil(vh / charH);
 
-        ctx.restore();
+        bgCtx.font = `${fontSize}px "JetBrains Mono", "Fira Code", monospace`;
+        bgCtx.textBaseline = "top";
+
+        // 1. Drifting ASCII weather / stars / embers / snow across the whole screen
+        bgCtx.fillStyle = land.skyColor;
+        for (const m of skyMotes) {
+          const mx = m.x * vw + Math.sin(m.phase) * 8;
+          const my = m.y * vh;
+          const ch = land.id === "courtyard" ? (m.phase % 2 > 1 ? "*" : "·") : m.glyph;
+          bgCtx.fillText(ch, mx, my);
+        }
+
+        // 2. Landscape-specific ASCII art along the surrounding edges and horizon
+        bgCtx.fillStyle = land.terrainColor;
+        const horizonRow = Math.floor(rows * 0.62);
+
+        if (land.id === "steppe") {
+          // Rolling wheat fields & swaying ASCII sunflowers along bottom & sides
+          for (let r = horizonRow; r < rows; r++) {
+            const depth = (r - horizonRow) / Math.max(1, rows - horizonRow);
+            let line = "";
+            for (let c = 0; c < cols; c++) {
+              const wave = Math.sin(c * 0.16 + bgClock * 0.9 + r * 0.4);
+              if (r === horizonRow) {
+                line += wave > 0.45 ? "~" : wave < -0.45 ? "_" : "─";
+              } else if (depth > 0.35 && (c + r * 7) % 13 === 0) {
+                line += wave > 0 ? "☼" : "✿";
+              } else if ((c + r * 3) % 5 === 0) {
+                line += wave > 0.2 ? "/" : "\\";
+              } else {
+                line += (c + r) % 4 === 0 ? "," : " ";
+              }
+            }
+            bgCtx.fillText(line, 0, r * charH);
+          }
+        } else if (land.id === "courtyard") {
+          // ASCII apartment blocks along the left, right, and lower perimeter
+          for (let c = 0; c < cols; c++) {
+            const blockIdx = Math.floor(c / 9);
+            const h = 4 + ((blockIdx * 7) % 8);
+            const topRow = rows - h;
+            const localC = c % 9;
+            for (let r = topRow; r < rows; r++) {
+              let ch = " ";
+              if (r === topRow) ch = localC === 0 ? "┌" : localC === 8 ? "┐" : "─";
+              else if (localC === 0 || localC === 8) ch = "│";
+              else if (localC % 2 === 0 && (r - topRow) % 2 === 1) {
+                const lit = ((blockIdx + r + Math.floor(bgClock * 0.15)) % 5 === 0);
+                ch = lit ? "▪" : "▫";
+              }
+              if (ch !== " ") bgCtx.fillText(ch, c * charW, r * charH);
+            }
+          }
+        } else if (land.id === "olive") {
+          // Terraced limestone hills & olive groves across the outer frame
+          for (let r = horizonRow; r < rows; r++) {
+            let line = "";
+            for (let c = 0; c < cols; c++) {
+              const step = Math.floor((c + Math.sin(r * 0.7) * 4) / 14);
+              if ((r - horizonRow) % 3 === 0) {
+                line += (c + step) % 6 === 0 ? "═" : "─";
+              } else if ((c * 3 + r * 5) % 19 === 0) {
+                line += "♣";
+              } else if ((c + r) % 7 === 0) {
+                line += "░";
+              } else {
+                line += " ";
+              }
+            }
+            bgCtx.fillText(line, 0, r * charH);
+          }
+        } else {
+          // Dawn rays & cedar silhouettes
+          const cx = Math.floor(cols / 2);
+          for (let r = 1; r < horizonRow; r += 2) {
+            const spread = Math.floor((horizonRow - r) * 1.4);
+            if (cx - spread >= 0) bgCtx.fillText("╱", (cx - spread) * charW, r * charH);
+            if (cx + spread < cols) bgCtx.fillText("╲", (cx + spread) * charW, r * charH);
+          }
+          for (let r = horizonRow; r < rows; r++) {
+            let line = "";
+            for (let c = 0; c < cols; c++) {
+              line += (c + r * 3) % 11 === 0 ? "▲" : (c + r) % 5 === 0 ? "·" : " ";
+            }
+            bgCtx.fillText(line, 0, r * charH);
+          }
+        }
+
+        // Subtle corner ASCII coordinates
+        bgCtx.fillStyle = "rgba(236, 230, 220, 0.18)";
+        bgCtx.fillText("┌─ PIXOS // AVN ANTI-VIOLENCE ARTIFACT", 14, 12);
+        bgCtx.fillText(`LANDSCAPE ${eraIndex + 1}/4 · ${land.short} ─┐`, Math.max(14, vw - 290), 12);
+
+        bgCtx.restore();
       }
 
-      function render() {
+      // Crisp ASCII Terminal Playing Field
+      function renderBoard() {
         const dpr = window.devicePixelRatio || 1;
         const rect = canvas.getBoundingClientRect();
         const w = Math.round(rect.width * dpr);
@@ -838,143 +1057,139 @@
         const ch = rect.height;
         const cellW = cw / COLS;
         const cellH = ch / ROWS;
-        const era = ERAS[eraIndex];
+        const land = LANDSCAPES[eraIndex];
 
-        // Background sky gradient
-        const bg = ctx.createLinearGradient(0, 0, 0, ch);
-        bg.addColorStop(0, era.bgTop);
-        bg.addColorStop(1, era.bgBot);
-        ctx.fillStyle = bg;
+        ctx.fillStyle = land.boardBg;
         ctx.fillRect(0, 0, cw, ch);
 
-        // Subtle grid
-        ctx.strokeStyle = era.grid;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let x = 1; x < COLS; x++) {
-          ctx.moveTo(x * cellW, 0);
-          ctx.lineTo(x * cellW, ch);
-        }
-        for (let y = 1; y < ROWS; y++) {
-          ctx.moveTo(0, y * cellH);
-          ctx.lineTo(cw, y * cellH);
-        }
-        ctx.stroke();
+        const baseFont = Math.max(11, Math.floor(Math.min(cellW * 0.56, cellH * 0.50)));
+        ctx.font = `${baseFont}px "JetBrains Mono", "Fira Code", monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
 
-        // Ambient drifting motes
-        for (const d of ambientDust) {
-          const sway = Math.sin(d.phase) * 6;
-          ctx.fillStyle = `rgba(243, 224, 236, ${d.alpha})`;
-          ctx.beginPath();
-          ctx.arc(d.x * cw + sway, d.y * ch, d.r, 0, Math.PI * 2);
-          ctx.fill();
+        // 1. Subtle ASCII dot matrix grid
+        ctx.fillStyle = land.gridColor;
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) {
+            ctx.fillText(land.gridChar, (x + 0.5) * cellW, (y + 0.5) * cellH);
+          }
         }
 
-        // Luminous figure's fading wake
+        // 2. Luminous figure's fading ASCII wake
         for (const t of figure.trail) {
-          const lifeFrac = Math.max(0, 1 - t.age / 3.2);
-          const tx = (t.x + 0.5) * cellW;
-          const ty = (t.y + 0.5) * cellH;
-          const r = Math.min(cellW, cellH) * 0.38 * lifeFrac;
-          ctx.fillStyle = era.figureGlow;
-          ctx.globalAlpha = lifeFrac * 0.45;
-          ctx.beginPath();
-          ctx.arc(tx, ty, r, 0, Math.PI * 2);
-          ctx.fill();
+          const frac = Math.max(0, 1 - t.age / 2.8);
+          const glyph = frac > 0.65 ? "░" : frac > 0.3 ? ":" : "·";
+          ctx.fillStyle = land.figureColor;
+          ctx.globalAlpha = frac * 0.45;
+          ctx.fillText(glyph, (t.x + 0.5) * cellW, (t.y + 0.5) * cellH);
         }
         ctx.globalAlpha = 1;
 
-        // Fallen petals
+        // 3. Fallen petals in ASCII
         for (const p of petals) {
-          const remaining = Math.max(0, 1 - p.age / p.maxLife);
-          const alpha = remaining < 0.28 ? remaining / 0.28 : 1;
-          const pulse = 1 + Math.sin(elapsed * 3.2 + p.rot) * 0.06;
+          const rem = Math.max(0, 1 - p.age / p.maxLife);
+          const alpha = rem < 0.28 ? rem / 0.28 : 1;
+          const bob = Math.sin(elapsed * 3.4 + p.x) * 2;
           const px = (p.x + 0.5) * cellW;
-          const py = (p.y + 0.5) * cellH;
-          const size = Math.min(cellW, cellH) * 0.34 * pulse;
-          drawPetal(px, py, size, p.rot, p.fill, p.glow, alpha);
-
-          // Tiny fading ring when petal is close to disappearing
-          if (remaining < 0.4) {
-            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.28})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.arc(px, py, size * 1.45, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * remaining);
-            ctx.stroke();
-          }
-        }
-
-        // The Luminous Figure ("Them" — slightly dimmer as eras pass)
-        const fx = (figure.x + 0.5) * cellW;
-        const fy = (figure.y + 0.5) * cellH;
-        const figAlpha = Math.max(0.42, 1 - eraIndex * 0.16);
-        const figPulse = 1 + Math.sin(elapsed * 2.6) * 0.1;
-        const haloR = Math.min(cellW, cellH) * 1.15 * figPulse;
-
-        const fg = ctx.createRadialGradient(fx, fy, 2, fx, fy, haloR);
-        fg.addColorStop(0, era.figureColor);
-        fg.addColorStop(0.35, era.figureGlow);
-        fg.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.save();
-        ctx.globalAlpha = figAlpha;
-        ctx.fillStyle = fg;
-        ctx.beginPath();
-        ctx.arc(fx, fy, haloR, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#fff9f0";
-        ctx.beginPath();
-        ctx.arc(fx, fy, Math.min(cellW, cellH) * 0.19, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Snake (living ribbon of gathered petals)
-        for (let i = snake.length - 1; i >= 0; i--) {
-          const seg = snake[i];
-          const sx = (seg.x + 0.5) * cellW;
-          const sy = (seg.y + 0.5) * cellH;
-          const t = 1 - i / Math.max(snake.length, 1);
-          const radius = Math.min(cellW, cellH) * (0.24 + 0.16 * t);
+          const py = (p.y + 0.5) * cellH + bob;
 
           ctx.save();
-          ctx.globalAlpha = 0.45 + 0.55 * t;
-          ctx.fillStyle = seg.color || "#efe9f4";
-          ctx.beginPath();
-          ctx.arc(sx, sy, radius, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (i === 0) {
-            // Soft warm glow on the head
-            const hg = ctx.createRadialGradient(sx, sy, 1, sx, sy, radius * 2.1);
-            hg.addColorStop(0, "rgba(255, 244, 248, 0.35)");
-            hg.addColorStop(1, "rgba(255, 244, 248, 0)");
-            ctx.fillStyle = hg;
-            ctx.beginPath();
-            ctx.arc(sx, sy, radius * 2.1, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 10;
+          ctx.font = `700 ${Math.round(baseFont * 1.15)}px "JetBrains Mono", monospace`;
+          ctx.fillText(rem < 0.25 ? "·" : p.glyph, px, py);
           ctx.restore();
         }
 
-        // Particles
-        for (const pt of particles) {
-          const a = Math.max(0, 1 - pt.age / pt.life);
-          ctx.fillStyle = pt.color;
+        // 4. The Luminous Figure ("Their Potential")
+        const fx = (figure.x + 0.5) * cellW;
+        const fy = (figure.y + 0.5) * cellH;
+        ctx.save();
+        ctx.fillStyle = land.figureColor;
+        ctx.shadowColor = land.figureColor;
+        ctx.shadowBlur = 14;
+        ctx.font = `700 ${Math.round(baseFont * 1.25)}px "JetBrains Mono", monospace`;
+        ctx.fillText(land.figureGlyph, fx, fy);
+        ctx.restore();
+
+        // 5. Trailing Potted Flowers (2-row stacked ASCII sprites per block!)
+        const smallFont = Math.max(10, Math.floor(Math.min(cellW * 0.42, cellH * 0.44)));
+        for (let i = snake.length - 1; i >= 1; i--) {
+          const pot = snake[i];
+          const spec = FLOWER_SPECS[pot.flowerType] || FLOWER_SPECS.sunflower;
+          const cx = (pot.x + 0.5) * cellW;
+          const cy = (pot.y + 0.5) * cellH;
+          const topY = cy - cellH * 0.20;
+          const botY = cy + cellH * 0.22;
+
+          ctx.save();
+          // Top half: Growing flower stage (0 -> 3)
+          if (pot.stage === 0) {
+            ctx.font = `700 ${smallFont}px "JetBrains Mono", monospace`;
+            ctx.fillStyle = "#7ec274";
+            ctx.fillText("v", cx, topY);
+          } else if (pot.stage === 1) {
+            ctx.font = `700 ${smallFont}px "JetBrains Mono", monospace`;
+            ctx.fillStyle = spec.color;
+            ctx.fillText(spec.bud, cx, topY - 2);
+            ctx.fillStyle = "#7ec274";
+            ctx.fillText("│", cx, topY + 4);
+          } else if (pot.stage === 2) {
+            ctx.font = `700 ${Math.round(smallFont * 1.05)}px "JetBrains Mono", monospace`;
+            ctx.fillStyle = spec.color;
+            ctx.shadowColor = spec.color;
+            ctx.shadowBlur = 6;
+            ctx.fillText(spec.half, cx, topY);
+          } else {
+            // Stage 3: Full glowing ASCII flower in bloom!
+            ctx.font = `700 ${Math.round(smallFont * 1.22)}px "JetBrains Mono", monospace`;
+            ctx.fillStyle = spec.color;
+            ctx.shadowColor = spec.color;
+            ctx.shadowBlur = 12;
+            ctx.fillText(spec.glyph, cx, topY - 1);
+          }
+
+          // Bottom half: Clay terracotta pot
+          ctx.shadowBlur = 0;
+          ctx.font = `600 ${Math.max(9, Math.round(smallFont * 0.88))}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = pot.stage >= 3 ? "#d87d56" : "#b86342";
+          ctx.fillText(pot.stage >= 3 ? "└█┘" : pot.stage >= 1 ? "└▓┘" : "└▄┘", cx, botY);
+          ctx.restore();
+        }
+
+        // 6. Snake Head (directional ASCII terminal vessel)
+        if (snake.length > 0) {
+          const hx = (snake[0].x + 0.5) * cellW;
+          const hy = (snake[0].y + 0.5) * cellH;
+          const headGlyph =
+            dir.x === 1 ? "▸" : dir.x === -1 ? "◂" : dir.y === 1 ? "▾" : "▴";
+          ctx.save();
+          ctx.fillStyle = "#fff8ec";
+          ctx.shadowColor = land.accent;
+          ctx.shadowBlur = 14;
+          ctx.font = `700 ${Math.round(baseFont * 1.35)}px "JetBrains Mono", monospace`;
+          ctx.fillText(headGlyph, hx, hy);
+          ctx.restore();
+        }
+
+        // 7. ASCII petal-gather burst particles
+        ctx.font = `${smallFont}px "JetBrains Mono", monospace`;
+        for (const b of bursts) {
+          const a = Math.max(0, 1 - b.age / b.life);
+          ctx.fillStyle = b.color;
           ctx.globalAlpha = a;
-          ctx.beginPath();
-          ctx.arc(pt.x * cellW, pt.y * cellH, pt.size * a, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillText(b.glyph, b.x * cellW, b.y * cellH);
         }
         ctx.globalAlpha = 1;
 
-        // Paused banner
         if (state === "paused") {
-          ctx.fillStyle = "rgba(12, 10, 17, 0.48)";
+          ctx.fillStyle = "rgba(8, 9, 13, 0.72)";
           ctx.fillRect(0, 0, cw, ch);
-          ctx.fillStyle = "rgba(239, 233, 244, 0.85)";
-          ctx.font = '500 16px "Inter", sans-serif';
-          ctx.textAlign = "center";
-          ctx.fillText("PAUSED — PRESS SPACE TO CONTINUE", cw / 2, ch / 2);
+          ctx.fillStyle = land.accent;
+          ctx.font = `600 14px "JetBrains Mono", monospace`;
+          ctx.fillText("[ PAUSED — PRESS SPACE TO CONTINUE ]", cw / 2, ch / 2);
         }
 
         ctx.restore();
@@ -984,13 +1199,14 @@
         const dt = Math.min(0.05, (now - lastFrame) / 1000);
         lastFrame = now;
         update(dt);
-        render();
+        renderBackdrop();
+        renderBoard();
         requestAnimationFrame(loop);
       }
 
       function queueDir(nx, ny) {
         const ref = dirQueue.length > 0 ? dirQueue[dirQueue.length - 1] : dir;
-        if (ref.x + nx === 0 && ref.y + ny === 0) return; // no 180 reversal
+        if (ref.x + nx === 0 && ref.y + ny === 0) return;
         if (ref.x === nx && ref.y === ny) return;
         if (dirQueue.length < 2) dirQueue.push({ x: nx, y: ny });
       }
@@ -1003,7 +1219,7 @@
 
         if (k === "m") {
           muted = !muted;
-          muteBtn.textContent = `Sound: ${muted ? "Off" : "On"}`;
+          muteBtn.textContent = `[M:SND ${muted ? "OFF" : "ON"}]`;
           return;
         }
 
@@ -1050,10 +1266,10 @@
 
       muteBtn.addEventListener("click", () => {
         muted = !muted;
-        muteBtn.textContent = `Sound: ${muted ? "Off" : "On"}`;
+        muteBtn.textContent = `[M:SND ${muted ? "OFF" : "ON"}]`;
       });
 
-      initDust();
+      applyEraTheme(0);
       requestAnimationFrame(loop);
     })();
   </script>

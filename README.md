@@ -1,11 +1,15 @@
-# In Their Wake
+# IN THEIR WAKE
 
-> A quiet snake game about losing someone you saw so much potential in — and gathering the petals left behind in their wake as time passes.
+```text
+   ☼      ❀      ✿      ✽
+  \│/    \│/    \│/    \│/
+  └█┘    └█┘    └█┘    └█┘
+```
 
-### ▶ [Play Now — pixels-nyc.github.io/snake](https://pixels-nyc.github.io/snake/)
+> An ASCII terminal-art snake game reflecting on the impact of war in **Ukraine / Eastern Europe** and **the Middle East / Levant** on young lives — traveling across landscapes to gather the petals left behind, each taking root in a clay pot trailing behind you and blooming across stages over time.
 
-- **Follow their light**: A luminous figure drifts ahead of you, always just out of reach, dropping petals in their wake.
-- **Gather what remains**: Each petal tints and lengthens your trail with a soft pentatonic chime and a quiet fragment of memory.
-- **Watch time pass**: The world shifts through four passages — *Golden Hour*, *Twilight*, *Midnight*, and *Stillness* — as petals gently fade if left behind.
+### ▶ [Play Live — pixels-nyc.github.io/snake](https://pixels-nyc.github.io/snake/)
 
-**Controls**: `WASD` / `Arrow Keys` to move · `Space` to pause · `R` to restart · `M` to mute
+- **Full-Screen Animated ASCII Landscapes**: Travel from **I. Sunflower Steppe** (rolling wheat & swaying sunflowers) → **II. Winter Courtyard** (sheltered apartment silhouettes & snow) → **III. Olive & Limestone** (terraced hills & olive groves) → **IV. Cedar Terrace** (quiet dawn rays).
+- **Growing Potted Flowers Behind You**: Every trailing block behind the snake head is a clay pot (`└▄┘` → `└▓┘` → `└█┘`) that visibly grows over time from a green sprout (`v`) to a colored bud (`°`), half-open blossom (`✶`/`✾`), and full glowing flower (`☼`/`❀`/`✿`/`✽`/`❁`).
+- **Controls**: `WASD` / `Arrow Keys` to move · `Space` to pause · `R` to reset · `M` to toggle audio.
