@@ -1,4 +1,4 @@
-# IN THEIR WAKE
+# IN THEIR WAKE // WALK AGAIN
 
 ```text
    *      @      +      %
@@ -6,15 +6,11 @@
   [#]    [#]    [#]    [#]
 ```
 
-> A pure ASCII matrix-grid snake game reflecting on the impact of war in **Ukraine / Eastern Europe** and **the Middle East / Levant** on young lives — shifting color schemes across environments, wrapping seamlessly across edges, and letting you **keep going for them** with unique reflections on loss and grieving.
+> A pure ASCII matrix-grid snake game about carrying forward the potential of young lives interrupted by war — gathering petals into growing potted flowers across shifting landscapes, with **no hard Game Over**, only the choice to **Walk Again**.
 
 ### Play Live: [pixels-nyc.github.io/snake](https://pixels-nyc.github.io/snake/)
 
-- **Pure ASCII Matrix Grid**: Petals (`*`, `+`, `%`), the luminous figure (`@`), your directional head (`>`, `<`, `^`, `v`), trailing potted flowers (`[_]` → `[=]` → `[#]` growing from `v` → `o/|` → `+`/`x` → `*`/`@`/`#`/`%`), and the surrounding animated landscapes are all rendered in crisp monospace ASCII.
-- **4 Shifting Environment Color Schemes**:
-  1. **LVL 1 · Sunflower Steppe** — Amber-Gold & Dusk Indigo
-  2. **LVL 2 · Winter Courtyard** — Frost Cyan & Slate
-  3. **LVL 3 · Olive & Limestone** — Crimson Anemone & Terracotta Sand
-  4. **LVL 4 · Cedar Terrace** — Dawn Violet-Rose & Phosphor Mint
-- **Wrap-Around Playbox**: Going offscreen on any side routes you back seamlessly on the opposite edge.
-- **Keep Going For Them**: Crossing your own trail opens a unique grief/loss reflection quote — press `Space` to continue carrying your garden forward (or `R` to start fresh).
+- **Walk Again (Never a Hard Game Over)**: Stumbling into your own garden leaves a faint memorial `+` on the grid and opens a deeper grief reflection — press `Space` to **Walk Again** with your entire garden intact.
+- **Glowing Horizon Gates & 4 Color Schemes**: Gather 5 petals to open a pulsing `>>` Horizon Gate on the east edge (or gather 7 to advance automatically) across **Sunflower Steppe**, **Winter Courtyard**, **Olive & Limestone**, and **Cedar Terrace**.
+- **Pure ASCII Matrix + Growing Potted Flowers**: Starts as sparse ASCII (`v`/`[_]`) and blooms over time into glowing layered ASCII flowers (`\*/`, `<#>`, `(@)`, `{@}`, `(%)`) swaying above terracotta pots (`[#]`).
+- **Controls**: **Vim (`h/j/k/l`)**, **WASD**, **Arrow Keys**, or **Mobile Swipe** · `Space` pause/walk again · `R` reset · `M` sound · `?` dedication & AVN note.
