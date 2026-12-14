@@ -1,15 +1,20 @@
 # IN THEIR WAKE
 
 ```text
-   ☼      ❀      ✿      ✽
-  \│/    \│/    \│/    \│/
-  └█┘    └█┘    └█┘    └█┘
+   *      @      +      %
+  \|/    \|/    \|/    \|/
+  [#]    [#]    [#]    [#]
 ```
 
-> An ASCII terminal-art snake game reflecting on the impact of war in **Ukraine / Eastern Europe** and **the Middle East / Levant** on young lives — traveling across landscapes to gather the petals left behind, each taking root in a clay pot trailing behind you and blooming across stages over time.
+> A pure ASCII matrix-grid snake game reflecting on the impact of war in **Ukraine / Eastern Europe** and **the Middle East / Levant** on young lives — shifting color schemes across environments, wrapping seamlessly across edges, and letting you **keep going for them** with unique reflections on loss and grieving.
 
-### ▶ [Play Live — pixels-nyc.github.io/snake](https://pixels-nyc.github.io/snake/)
+### Play Live: [pixels-nyc.github.io/snake](https://pixels-nyc.github.io/snake/)
 
-- **Full-Screen Animated ASCII Landscapes**: Travel from **I. Sunflower Steppe** (rolling wheat & swaying sunflowers) → **II. Winter Courtyard** (sheltered apartment silhouettes & snow) → **III. Olive & Limestone** (terraced hills & olive groves) → **IV. Cedar Terrace** (quiet dawn rays).
-- **Growing Potted Flowers Behind You**: Every trailing block behind the snake head is a clay pot (`└▄┘` → `└▓┘` → `└█┘`) that visibly grows over time from a green sprout (`v`) to a colored bud (`°`), half-open blossom (`✶`/`✾`), and full glowing flower (`☼`/`❀`/`✿`/`✽`/`❁`).
-- **Controls**: `WASD` / `Arrow Keys` to move · `Space` to pause · `R` to reset · `M` to toggle audio.
+- **Pure ASCII Matrix Grid**: Petals (`*`, `+`, `%`), the luminous figure (`@`), your directional head (`>`, `<`, `^`, `v`), trailing potted flowers (`[_]` → `[=]` → `[#]` growing from `v` → `o/|` → `+`/`x` → `*`/`@`/`#`/`%`), and the surrounding animated landscapes are all rendered in crisp monospace ASCII.
+- **4 Shifting Environment Color Schemes**:
+  1. **LVL 1 · Sunflower Steppe** — Amber-Gold & Dusk Indigo
+  2. **LVL 2 · Winter Courtyard** — Frost Cyan & Slate
+  3. **LVL 3 · Olive & Limestone** — Crimson Anemone & Terracotta Sand
+  4. **LVL 4 · Cedar Terrace** — Dawn Violet-Rose & Phosphor Mint
+- **Wrap-Around Playbox**: Going offscreen on any side routes you back seamlessly on the opposite edge.
+- **Keep Going For Them**: Crossing your own trail opens a unique grief/loss reflection quote — press `Space` to continue carrying your garden forward (or `R` to start fresh).
