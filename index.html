@@ -330,6 +330,7 @@
         <div class="term-stats">
           <span>PETALS:<strong id="scoreVal">00</strong></span>
           <span>BLOOMED:<strong id="bloomVal">00</strong></span>
+          <span>WALKS:<strong id="walkVal">01</strong></span>
           <span>TIME:<strong id="timeVal">0:00</strong></span>
           <span>CARRIED:<strong id="bestVal">00</strong></span>
         </div>
@@ -353,12 +354,13 @@
           <div class="summary-box" id="ovStats">
             <span>PETALS: <strong id="endPetals">0</strong></span>
             <span>BLOOMED: <strong id="endBlooms">0</strong></span>
+            <span>WALK: <strong id="endWalks">#1</strong></span>
             <span>TIME: <strong id="endTime">0:00</strong></span>
             <span>LEVEL: <strong id="endEra">LVL 1</strong></span>
           </div>
           <div class="btn-row">
-            <button class="btn" id="startBtn">[ SPACE · BEGIN ]</button>
-            <button class="btn secondary" id="resetBtn" style="display: none;">[ R · START FRESH ]</button>
+            <button class="btn" id="startBtn">[ SPACE · BEGIN THE WALK ]</button>
+            <button class="btn secondary" id="resetBtn" style="display: none;">[ R · NEW WALK ]</button>
           </div>
         </div>
       </div>
@@ -497,39 +499,39 @@
         "what they could have built still blooms in what you carry."
       ];
 
-      // Unique quotes about loss, grieving, and keeping going for them (shown on collision)
+      // Unique quotes about loss, grieving, and choosing to walk again for them
       const KEEP_GOING_QUOTES = [
         {
-          line: "Grief is not the end of their story; it is the weight of love with nowhere else to go.",
-          prompt: "Take a breath. Keep going for them."
+          line: "Grief is not the end of their story; it is the weight of love asking you to take one more step.",
+          prompt: "Take a breath. Walk again — for them."
         },
         {
           line: "When you tangle in the trail you are carrying, it only means you refused to leave them behind.",
-          prompt: "Untangle gently. Keep going for them."
+          prompt: "Untangle gently. Walk again — for them."
         },
         {
-          line: "You do not move on from someone you saw a whole horizon in -- you move forward with them.",
-          prompt: "Carry their light another mile."
+          line: "You do not move on from someone you saw a whole horizon in -- you walk forward with them.",
+          prompt: "Press Space to walk again."
         },
         {
           line: "Even a bruised stem still reaches upward. Grief slows the step, never the worth of the walk.",
-          prompt: "Press Space. Keep going for them."
+          prompt: "Press Space. Walk again — for them."
         },
         {
-          line: "Some mornings feel heavier than the distance you have left to cross. Rest a second, then rise.",
+          line: "Some mornings feel heavier than the distance left to cross. Rest a second, then walk again.",
           prompt: "Their petals are still waiting ahead."
         },
         {
-          line: "What war tried to cut short still insists on blooming in the hands that remember.",
-          prompt: "Do not let the garden stop here."
+          line: "What war tried to cut short still insists on blooming in the hands that keep walking.",
+          prompt: "Walk again — do not let the garden stop here."
         },
         {
           line: "Mourning is how we prove a young life mattered more than the silence left behind.",
-          prompt: "Keep walking. Keep tending."
+          prompt: "Walk again. Keep tending."
         },
         {
-          line: "You are allowed to stumble under what you carry. Just do not put the flowers down.",
-          prompt: "Press Space to keep going for them."
+          line: "You are allowed to stumble under what you carry. Just stand back up and walk again.",
+          prompt: "Press Space to walk again — for them."
         }
       ];
 
@@ -540,6 +542,7 @@
 
       const scoreEl = document.getElementById("scoreVal");
       const bloomEl = document.getElementById("bloomVal");
+      const walkEl = document.getElementById("walkVal");
       const timeEl = document.getElementById("timeVal");
       const bestEl = document.getElementById("bestVal");
       const eraTag = document.getElementById("eraTag");
@@ -552,6 +555,7 @@
       const ovStats = document.getElementById("ovStats");
       const endPetals = document.getElementById("endPetals");
       const endBlooms = document.getElementById("endBlooms");
+      const endWalks = document.getElementById("endWalks");
       const endTime = document.getElementById("endTime");
       const endEra = document.getElementById("endEra");
       const startBtn = document.getElementById("startBtn");
@@ -626,6 +630,7 @@
       let bursts = [];
       let figure = { x: 14, y: 7, trail: [], moveTimer: 0, dropTimer: 0 };
       let score = 0;
+      let walks = 1;
       let elapsed = 0;
       let bgClock = 0;
       let eraIndex = 0;
@@ -800,6 +805,7 @@
         bursts = [];
         figure = { x: 14, y: 7, trail: [], moveTimer: 0, dropTimer: 0 };
         score = 0;
+        walks = 1;
         elapsed = 0;
         eraIndex = 0;
         stepAccum = 0;
@@ -808,6 +814,7 @@
 
         scoreEl.textContent = "00";
         bloomEl.textContent = "00";
+        walkEl.textContent = "01";
         timeEl.textContent = "0:00";
         applyEraTheme(0);
 
@@ -834,28 +841,31 @@
         }
 
         const q = nextUniqueQuote();
-        ovEyebrow.textContent = `KEEP GOING FOR THEM // ${LANDSCAPES[eraIndex].short}`;
+        ovEyebrow.textContent = `WALK AGAIN — FOR THEM // ${LANDSCAPES[eraIndex].short}`;
         ovTitle.textContent = `"${q.line}"`;
         ovBody.textContent = q.prompt;
 
         ovStats.style.display = "flex";
         endPetals.textContent = String(score);
         endBlooms.textContent = String(bloomed);
+        endWalks.textContent = `#${walks}`;
         endTime.textContent = formatTime(elapsed);
         endEra.textContent = LANDSCAPES[eraIndex].short;
 
-        startBtn.textContent = "[ SPACE · KEEP GOING ]";
+        startBtn.textContent = "[ SPACE · WALK AGAIN ]";
         resetBtn.style.display = "inline-block";
         overlay.classList.remove("hidden");
       }
 
       function resumeFromReflection() {
+        walks++;
+        walkEl.textContent = pad2(walks);
         // Give 2.4s of gentle shimmer grace so the player can steer cleanly out of the tangle
         graceTimer = 2.4;
         state = "playing";
         overlay.classList.add("hidden");
         playChime(score + 1, true);
-        showWhisper("still walking -- carrying every flower forward.");
+        showWhisper(`walk #${walks} -- still carrying every flower forward.`);
       }
 
       function stepSnake() {
