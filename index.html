@@ -513,6 +513,7 @@
           </div>
           <div class="btn-row">
             <button class="btn" id="startBtn">[ SPACE · BEGIN THE WALK ]</button>
+            <button class="btn secondary" id="copyBtn" style="display: none;">[ COPY GARDEN ]</button>
             <button class="btn secondary" id="resetBtn" style="display: none;">[ R · NEW WALK ]</button>
           </div>
         </div>
@@ -535,6 +536,13 @@
             <p>
               Published under the <a href="https://github.com/pixels-nyc/pixos" target="_blank" rel="noopener">PiX OS AVN ("Anti-Violence")</a>
               ethos: technology built strictly for peaceful, constructive civilian life.
+            </p>
+            <h3 style="margin-top: 12px;">[ VIM BUFFER MOTIONS ]</h3>
+            <p style="font-size: 0.72rem; line-height: 1.55; margin-bottom: 6px;">
+              <strong>hjkl</strong> steer · <strong>5j / 3k / 4l</strong> relative jump (use left gutter) ·
+              <strong>0 / ^ / $</strong> row start/end · <strong>gg / G / NG</strong> top/bottom/row N ·
+              <strong>H / M / L</strong> high/mid/low · <strong>e / b</strong> hop beside next/prev petal ·
+              <strong>f* f+ f% f@</strong> find on row (<strong>;</strong> repeat) · <strong>%</strong> mirror / align row · <strong>Esc</strong> cancel
             </p>
             <div style="margin-top: 14px; text-align: right;">
               <button class="btn" id="closeNoteBtn">[ ESC · CLOSE ]</button>
@@ -756,6 +764,7 @@
       const endTime = document.getElementById("endTime");
       const endEra = document.getElementById("endEra");
       const startBtn = document.getElementById("startBtn");
+      const copyBtn = document.getElementById("copyBtn");
       const resetBtn = document.getElementById("resetBtn");
       const muteBtn = document.getElementById("muteBtn");
       const noteBtn = document.getElementById("noteBtn");
@@ -931,15 +940,45 @@
       let noteOpen = false;
       let stateBeforeNote = "intro";
 
-      // Vim motion state (count prefix like 5j, operator prefix like gg, live echo)
+      // Vim motion state (count prefix like 5j, operator prefix like gg / f<char>, combo flow)
       let vimCount = "";
       let vimPending = "";
+      let lastFindChar = "";
       let vimEchoTimer = 0;
+      let vimFlowWindow = 0; // ticks after a Vim jump where a petal pickup counts as a clean chain
+      let vimChain = 0;
+      let currentWalkQuote = null;
 
-      function showVimEcho(text, duration = 1.6) {
+      function showVimEcho(text, duration = 1.8) {
         if (!vimEchoEl) return;
         vimEchoEl.textContent = text ? `:${text}` : "";
         vimEchoTimer = text ? duration : 0;
+      }
+
+      function buildGardenPostcard() {
+        const land = LANDSCAPES[eraIndex];
+        const pots = snake.slice(1, 9);
+        const topRow = pots
+          .map((p) => {
+            const sp = FLOWER_SPECS[p.flowerType] || FLOWER_SPECS.sunflower;
+            if (p.stage === 0) return " v ";
+            if (p.stage === 1) return ` ${sp.bud} `;
+            if (p.stage === 2) return ` ${sp.half} `;
+            return sp.bloom.padEnd(3, " ").slice(0, 3);
+          })
+          .join("  ");
+        const botRow = pots
+          .map((p) => (p.stage >= 3 ? "[#]" : p.stage >= 1 ? "[=]" : "[_]"))
+          .join("  ");
+        const qLine = currentWalkQuote ? `"${currentWalkQuote.line}"` : "Walk again — for them.";
+        return [
+          `+--- IN THEIR WAKE // WALK #${walks} ---+`,
+          topRow ? `  ${topRow}` : "   v",
+          botRow ? `  ${botRow}` : "  [_]",
+          `${land.name} | Petals: ${score} | Bloomed: ${countBloomed()} | ${formatTime(elapsed)}`,
+          qLine,
+          `https://pixels-nyc.github.io/snake/`
+        ].join("\n");
       }
 
       // Warp head to a Vim cursor position, collecting petals / checking @ alignment cleanly
@@ -969,10 +1008,10 @@
           snake[i].y = prevPositions[i - 1].y;
         }
 
-        // Visual cursor-jump ripple + subtle tone
         spawnPassthroughRipple(prev.x, prev.y, nx, ny, Math.abs(nx - prev.x) >= Math.abs(ny - prev.y) ? "x" : "y");
+        vimFlowWindow = 4; // next 4 steps count as a clean Vim-chained pickup
         showVimEcho(label);
-        stepAccum = 0; // reset tick timer so the jump feels snappy and controllable
+        stepAccum = 0;
 
         if (willGrow) {
           const p = petals.splice(petalIdx, 1)[0];
@@ -987,9 +1026,11 @@
           });
           score++;
           stagePetals++;
+          vimChain++;
           scoreEl.textContent = pad2(score);
-          playChime(score);
+          playChime(score + vimChain, vimChain >= 2);
           spawnAsciiBurst(nx, ny, p.color);
+          showVimEcho(vimChain > 1 ? `${label} [x${vimChain}]` : `${label} *`);
           if (score % 2 === 1) {
             showWhisper(WHISPERS[whisperIdx % WHISPERS.length]);
             whisperIdx++;
@@ -1013,7 +1054,7 @@
         }
       }
 
-      // Find next/prev "word" (petal or ghost @) in Vim reading order (row-major)
+      // Find next/prev "word" (petal or ghost @) in Vim reading order; land 1 cell before it for skill timing
       function findWordTarget(forward = true) {
         const head = snake[0];
         const curIdx = head.y * COLS + head.x;
@@ -1023,12 +1064,28 @@
         }
         if (targets.length === 0) return null;
         targets.sort((a, b) => a.idx - b.idx);
-        if (forward) {
-          return targets.find((t) => t.idx > curIdx) || targets[0];
-        } else {
-          const prevs = targets.filter((t) => t.idx < curIdx);
-          return prevs.length > 0 ? prevs[prevs.length - 1] : targets[targets.length - 1];
+        const pick = forward
+          ? (targets.find((t) => t.idx > curIdx) || targets[0])
+          : (() => {
+              const prevs = targets.filter((t) => t.idx < curIdx);
+              return prevs.length > 0 ? prevs[prevs.length - 1] : targets[targets.length - 1];
+            })();
+        // Land 1 cell to the left of the petal facing right into it (so you still time/steer the pickup!)
+        return { x: (pick.x - 1 + COLS) % COLS, y: pick.y, dir: [1, 0] };
+      }
+
+      // Vim f<char>: find next matching glyph (*, +, %, @) on the current row
+      function findCharOnRow(ch) {
+        const head = snake[0];
+        for (let step = 1; step <= COLS; step++) {
+          const cx = (head.x + step) % COLS;
+          if (ch === "@" && figure.x === cx && figure.y === head.y) {
+            return { x: cx, y: head.y };
+          }
+          const hit = petals.find((p) => p.x === cx && p.y === head.y && p.glyph === ch);
+          if (hit) return { x: hit.x, y: hit.y };
         }
+        return null;
       }
 
       const skyMotes = Array.from({ length: 64 }, () => ({
@@ -1317,6 +1374,9 @@
         }
 
         state = "playing";
+        vimFlowWindow = 0;
+        vimChain = 0;
+        copyBtn.style.display = "none";
         resetBtn.style.display = "none";
         overlay.classList.add("hidden");
         showBanner(LANDSCAPES[0].name);
@@ -1339,6 +1399,7 @@
 
         const bloomed = countBloomed();
         const q = WALK_QUOTES[quoteCursor % WALK_QUOTES.length];
+        currentWalkQuote = q;
         quoteCursor++;
 
         ovEyebrow.textContent = `WALK AGAIN — FOR THEM // ${LANDSCAPES[eraIndex].short}`;
@@ -1353,6 +1414,8 @@
         endEra.textContent = LANDSCAPES[eraIndex].short;
 
         startBtn.textContent = isPortrait ? "[ TAP · WALK AGAIN ]" : "[ SPACE · WALK AGAIN ]";
+        copyBtn.textContent = "[ COPY GARDEN ]";
+        copyBtn.style.display = "inline-block";
         resetBtn.style.display = "inline-block";
         overlay.classList.remove("hidden");
       }
@@ -1419,7 +1482,14 @@
           score++;
           stagePetals++;
           scoreEl.textContent = pad2(score);
-          playChime(score);
+          if (vimFlowWindow > 0) {
+            vimChain++;
+            showVimEcho(`flow x${vimChain}`, 1.6);
+            playChime(score + vimChain, true);
+          } else {
+            vimChain = 0;
+            playChime(score);
+          }
           spawnAsciiBurst(nx, ny, p.color);
 
           if (score % 2 === 1) {
@@ -1430,6 +1500,9 @@
           if (stagePetals >= PETALS_TO_ALIGN) {
             unlockAlignment();
           }
+        } else if (vimFlowWindow > 0) {
+          vimFlowWindow--;
+          if (vimFlowWindow === 0) vimChain = 0;
         }
 
         // Check trajectory alignment with the ghost @ once enough petals have been gathered!
@@ -1685,7 +1758,10 @@
         ctx.scale(dpr, dpr);
         const cw = rect.width;
         const ch = rect.height;
-        const cellW = cw / COLS;
+        const gutterW = isPortrait ? 24 : 30;
+        const gridX = gutterW;
+        const gridW = cw - gutterW;
+        const cellW = gridW / COLS;
         const cellH = ch / ROWS;
         const land = LANDSCAPES[eraIndex];
 
@@ -1696,6 +1772,35 @@
         ctx.font = `${baseFont}px "JetBrains Mono", "Fira Code", monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
+
+        // 0. Neovim-style Relative Line Number Gutter (left edge)
+        const curRow = snake.length > 0 ? snake[0].y : 0;
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+        ctx.fillRect(0, 0, gutterW, ch);
+        ctx.strokeStyle = land.gridColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(gutterW - 0.5, 0);
+        ctx.lineTo(gutterW - 0.5, ch);
+        ctx.stroke();
+
+        const numFont = Math.max(9, Math.min(11, Math.floor(cellH * 0.42)));
+        ctx.font = `${numFont}px "JetBrains Mono", monospace`;
+        ctx.textAlign = "right";
+        for (let y = 0; y < ROWS; y++) {
+          const isCur = y === curRow;
+          const label = isCur ? String(y + 1) : String(Math.abs(y - curRow));
+          ctx.fillStyle = isCur ? land.accent : "rgba(244, 236, 216, 0.28)";
+          if (isCur) ctx.font = `700 ${numFont}px "JetBrains Mono", monospace`;
+          else ctx.font = `${numFont}px "JetBrains Mono", monospace`;
+          ctx.fillText(label, gutterW - 6, (y + 0.5) * cellH);
+        }
+        ctx.restore();
+
+        // Translate into the playbox grid origin right after the gutter
+        ctx.save();
+        ctx.translate(gridX, 0);
 
         // 1. Pure ASCII '.' matrix grid
         ctx.fillStyle = land.gridColor;
@@ -1714,7 +1819,7 @@
           if (dir.x !== 0 && (hd.x <= 2 || hd.x >= COLS - 3)) {
             const py = (hd.y + 0.5) * cellH;
             ctx.fillRect(0, py - cellH * 0.32, 3, cellH * 0.64);
-            ctx.fillRect(cw - 3, py - cellH * 0.32, 3, cellH * 0.64);
+            ctx.fillRect(gridW - 3, py - cellH * 0.32, 3, cellH * 0.64);
           }
           if (dir.y !== 0 && (hd.y <= 2 || hd.y >= ROWS - 3)) {
             const px = (hd.x + 0.5) * cellW;
@@ -1880,6 +1985,8 @@
         }
         ctx.globalAlpha = 1;
 
+        ctx.restore(); // end gridX translate
+
         if (state === "paused") {
           ctx.fillStyle = "rgba(7, 8, 12, 0.74)";
           ctx.fillRect(0, 0, cw, ch);
@@ -1987,7 +2094,21 @@
           return;
         }
 
-        // 2. 'gg' (top of buffer, or <N>gg to row N)
+        // 2. Pending 'f<char>' (find glyph on current row) or 'gg'
+        if (vimPending === "f") {
+          vimPending = "";
+          vimCount = "";
+          if (["*", "+", "%", "@"].includes(rawKey)) {
+            lastFindChar = rawKey;
+            const hit = findCharOnRow(rawKey);
+            if (hit) vimJumpHead(hit.x, hit.y, `f${rawKey}`);
+            else showVimEcho(`f${rawKey} (none)`);
+          } else {
+            showVimEcho("");
+          }
+          return;
+        }
+
         if (vimPending === "g") {
           vimPending = "";
           if (rawKey === "g") {
@@ -1999,6 +2120,20 @@
           }
           vimCount = "";
           showVimEcho("");
+        }
+
+        if (rawKey === "f") {
+          vimPending = "f";
+          showVimEcho(vimCount + "f", 2.0);
+          return;
+        }
+
+        if (rawKey === ";" && lastFindChar) {
+          vimCount = "";
+          const hit = findCharOnRow(lastFindChar);
+          if (hit) vimJumpHead(hit.x, hit.y, `;(${lastFindChar})`);
+          else showVimEcho(`;(${lastFindChar} none)`);
+          return;
         }
 
         if (rawKey === "g") {
@@ -2045,14 +2180,13 @@
           return;
         }
 
-        // 6. Word/object jumps: 'e' (next petal/ghost), 'b' (prev petal/ghost), '%' (mirror / align axis)
+        // 6. Word/object jumps: 'e' / 'b' land 1 cell before next/prev petal for skill timing
         if (rawKey === "e" || rawKey === "b") {
-          const steps = Math.max(1, Number(vimCount) || 1);
           const label = (vimCount || "") + rawKey;
           vimCount = "";
-          let target = findWordTarget(rawKey === "e");
+          const target = findWordTarget(rawKey === "e");
           if (target) {
-            vimJumpHead(target.x, target.y, label);
+            vimJumpHead(target.x, target.y, label, target.dir);
           }
           return;
         }
@@ -2150,6 +2284,16 @@
         ensureAudio();
         if (state === "reflection") resumeWalkAgain();
         else resetGame();
+      });
+
+      copyBtn.addEventListener("click", () => {
+        const card = buildGardenPostcard();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(card).then(() => {
+            copyBtn.textContent = "[ COPIED POSTCARD ]";
+            setTimeout(() => { copyBtn.textContent = "[ COPY GARDEN ]"; }, 1800);
+          }).catch(() => {});
+        }
       });
 
       resetBtn.addEventListener("click", () => {
